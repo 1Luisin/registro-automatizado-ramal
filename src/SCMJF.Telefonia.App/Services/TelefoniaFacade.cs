@@ -1,0 +1,519 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using SCMJF.Telefonia.Core.Abstractions;
+using SCMJF.Telefonia.Core.Entities;
+using SCMJF.Telefonia.Core.Enums;
+using SCMJF.Telefonia.Core.Models;
+using SCMJF.Telefonia.Core.Parsing;
+using SCMJF.Telefonia.Core.Services;
+using SCMJF.Telefonia.Core.Utilities;
+using SCMJF.Telefonia.Infrastructure.Configuration;
+using SCMJF.Telefonia.Infrastructure.Data;
+using SCMJF.Telefonia.Infrastructure.Events;
+using SCMJF.Telefonia.Infrastructure.Security;
+using SCMJF.Telefonia.Listener;
+
+namespace SCMJF.Telefonia.App.Services;
+
+public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
+{
+    private const string ListenerTokenKey = "listener/token";
+    private static readonly TimeZoneInfo DisplayTimeZone = ResolveTimeZone();
+    private readonly IDbContextFactory<TelefoniaDbContext> _dbFactory;
+    private readonly IDeviceRepository _devices;
+    private readonly IContactRepository _contacts;
+    private readonly IYealinkCredentialStore _credentialStore;
+    private readonly IYealinkCommandService _commands;
+    private readonly ISettingsStore _settings;
+    private readonly ISecretStore _secrets;
+    private readonly IIncomingEventStore _eventStore;
+    private readonly IIncomingEventChannel _eventQueue;
+    private readonly CallNotificationHub _notifications;
+    private readonly ITelephonyListenerControl _listenerControl;
+    private readonly ListenerConfigurationCoordinator _listenerConfiguration;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<TelefoniaFacade> _logger;
+    private readonly CallOccurrenceEventSelector _occurrenceEventSelector = new();
+    private string? _simulationCallId;
+
+    public TelefoniaFacade(
+        IDbContextFactory<TelefoniaDbContext> dbFactory,
+        IDeviceRepository devices,
+        IContactRepository contacts,
+        IYealinkCredentialStore credentialStore,
+        IYealinkCommandService commands,
+        ISettingsStore settings,
+        ISecretStore secrets,
+        IIncomingEventStore eventStore,
+        IIncomingEventChannel eventQueue,
+        CallNotificationHub notifications,
+        ITelephonyListenerControl listenerControl,
+        ListenerConfigurationCoordinator listenerConfiguration,
+        TimeProvider timeProvider,
+        ILogger<TelefoniaFacade> logger)
+    {
+        _dbFactory = dbFactory;
+        _devices = devices;
+        _contacts = contacts;
+        _credentialStore = credentialStore;
+        _commands = commands;
+        _settings = settings;
+        _secrets = secrets;
+        _eventStore = eventStore;
+        _eventQueue = eventQueue;
+        _notifications = notifications;
+        _listenerControl = listenerControl;
+        _listenerConfiguration = listenerConfiguration;
+        _timeProvider = timeProvider;
+        _logger = logger;
+        notifications.NotificationPublished += OnNotificationPublished;
+    }
+
+    public event EventHandler<ActiveCallItem>? IncomingCall;
+    public event EventHandler<ActiveCallItem>? ActiveCallChanged;
+    public event EventHandler<Guid>? CallEnded;
+
+    public async Task<DashboardSnapshot> GetDashboardAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var now = _timeProvider.GetUtcNow();
+        var todayLocal = TimeZoneInfo.ConvertTime(now, DisplayTimeZone).Date;
+        var todayUtc = LocalToUtc(todayLocal);
+        var activeStatuses = ActiveStatuses;
+        var onlineCutoff = now.AddMinutes(-5);
+        var online = await db.Devices.AsNoTracking().CountAsync(
+            device => device.IsEnabled && device.LastSeenUtc >= onlineCutoff, cancellationToken);
+        var active = await db.Calls.AsNoTracking().CountAsync(call => activeStatuses.Contains(call.Status), cancellationToken);
+        var incoming = await db.Calls.AsNoTracking().CountAsync(
+            call => call.StartedAtUtc >= todayUtc && call.Direction == CallDirection.Incoming, cancellationToken);
+        var outgoing = await db.Calls.AsNoTracking().CountAsync(
+            call => call.StartedAtUtc >= todayUtc && call.Direction == CallDirection.Outgoing, cancellationToken);
+        var missed = await db.Calls.AsNoTracking().CountAsync(
+            call => call.StartedAtUtc >= todayUtc && call.Status == CallStatus.Missed, cancellationToken);
+        var answeredRings = await db.Calls.AsNoTracking()
+            .Where(call => call.StartedAtUtc >= todayUtc && call.EstablishedAtUtc != null && call.Direction == CallDirection.Incoming)
+            .Select(call => call.RingDurationSeconds)
+            .ToListAsync(cancellationToken);
+        var recent = await QueryCallItems(db, db.Calls.AsNoTracking().OrderByDescending(call => call.StartedAtUtc).Take(12), cancellationToken);
+
+        return new DashboardSnapshot(
+            _listenerControl.IsRunning,
+            _settings.Current.GetPublicBaseUri().ToString(),
+            online,
+            active,
+            incoming,
+            outgoing,
+            missed,
+            answeredRings.Count == 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(answeredRings.Average()),
+            recent);
+    }
+
+    public async Task<CallSearchResult> SearchCallsAsync(CallSearchFilter filter, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var query = from call in db.Calls.AsNoTracking()
+                    join device in db.Devices.AsNoTracking() on call.DeviceId equals device.Id
+                    let contactName = db.Contacts.AsNoTracking()
+                        .Where(contact => contact.IsActive && contact.Extension == call.RemoteExtension)
+                        .OrderByDescending(contact => contact.UpdatedAtUtc)
+                        .Select(contact => contact.Name)
+                        .FirstOrDefault()
+                    select new { Call = call, Device = device, ContactName = contactName };
+
+        if (filter.From is { } from) query = query.Where(row => row.Call.StartedAtUtc >= LocalToUtc(from));
+        if (filter.To is { } to) query = query.Where(row => row.Call.StartedAtUtc <= LocalToUtc(to));
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            var pattern = $"%{filter.Name.Trim()}%";
+            query = query.Where(row =>
+                (row.ContactName != null && EF.Functions.Like(row.ContactName, pattern)) ||
+                (row.Call.DisplayedRemoteName != null && EF.Functions.Like(row.Call.DisplayedRemoteName, pattern)));
+        }
+        if (!string.IsNullOrWhiteSpace(filter.Extension))
+        {
+            var pattern = $"%{filter.Extension.Trim()}%";
+            query = query.Where(row =>
+                (row.Call.RemoteExtension != null && EF.Functions.Like(row.Call.RemoteExtension, pattern)) ||
+                (row.Call.LocalExtension != null && EF.Functions.Like(row.Call.LocalExtension, pattern)));
+        }
+        if (TryParseDirection(filter.Direction, out var direction)) query = query.Where(row => row.Call.Direction == direction);
+        if (TryParseStatus(filter.Status, out var status)) query = query.Where(row => row.Call.Status == status);
+        if (filter.DeviceId is { } deviceId) query = query.Where(row => row.Call.DeviceId == deviceId);
+        if (filter.MissedOnly) query = query.Where(row => row.Call.Status == CallStatus.Missed);
+        if (filter.TransferredOnly) query = query.Where(row => row.Call.WasTransferred);
+
+        var total = await query.CountAsync(cancellationToken);
+        var page = Math.Max(1, filter.Page);
+        var pageSize = Math.Clamp(filter.PageSize, 1, 100_000);
+        var rows = await query.OrderByDescending(row => row.Call.StartedAtUtc)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+        var items = rows.Select(row => MapCall(row.Call, row.Device.Name, row.ContactName)).ToList();
+        return new CallSearchResult(items, total);
+    }
+
+    public async Task<CallDetailsModel?> GetCallDetailsAsync(Guid callId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var call = await db.Calls.AsNoTracking().Include(value => value.HoldIntervals)
+            .SingleOrDefaultAsync(value => value.Id == callId, cancellationToken);
+        if (call is null) return null;
+        var device = await db.Devices.AsNoTracking().SingleAsync(value => value.Id == call.DeviceId, cancellationToken);
+        var contactName = call.RemoteExtension is null ? null : await db.Contacts.AsNoTracking()
+            .Where(value => value.IsActive && value.Extension == call.RemoteExtension)
+            .OrderByDescending(value => value.UpdatedAtUtc)
+            .Select(value => value.Name).FirstOrDefaultAsync(cancellationToken);
+        var relatedCalls = await db.Calls.AsNoTracking()
+            .Where(value => value.DeviceId == call.DeviceId && value.CallId == call.CallId)
+            .ToListAsync(cancellationToken);
+        var rawEventCandidates = await db.RawEvents.AsNoTracking()
+            .Where(value => value.DeviceId == call.DeviceId && value.CallId == call.CallId)
+            .OrderBy(value => value.ReceivedAtUtc).ToListAsync(cancellationToken);
+        var rawEvents = _occurrenceEventSelector.Select(
+            call,
+            relatedCalls,
+            rawEventCandidates,
+            TimeSpan.FromHours(_settings.Current.CorrelationWindowHours));
+        var commandAudits = await db.CommandAudits.AsNoTracking()
+            .Where(value => value.CallId == call.Id).OrderBy(value => value.RequestedAtUtc).ToListAsync(cancellationToken);
+        var timeline = rawEvents.Select(value => new TimelineItem(
+            ToLocal(value.ReceivedAtUtc), value.RawEventName, value.ProcessingStatus.ToString(), value.ParametersJson)).ToList();
+        timeline.AddRange(call.HoldIntervals.SelectMany(interval => new[]
+        {
+            new TimelineItem(ToLocal(interval.StartedAtUtc), "HOLD", "Início da espera", null),
+            new TimelineItem(ToLocal(interval.EndedAtUtc ?? interval.StartedAtUtc), "UNHOLD", "Fim da espera", null)
+        }));
+        timeline = timeline.OrderBy(value => value.LocalDateTime).ToList();
+        var commandTimeline = commandAudits.Select(value => new TimelineItem(
+            ToLocal(value.RequestedAtUtc), value.CommandType.ToString(),
+            $"{value.Result ?? "Pendente"} (HTTP {value.HttpStatusCode?.ToString() ?? "-"})", value.ErrorMessageSanitized)).ToList();
+
+        return new CallDetailsModel(
+            MapCall(call, device.Name, contactName), device.MacAddress, device.IpAddress,
+            call.LocalUriRaw, call.RemoteUriRaw,
+            call.EstablishedAtUtc is null ? null : ToLocal(call.EstablishedAtUtc.Value),
+            call.TerminatedAtUtc is null ? null : ToLocal(call.TerminatedAtUtc.Value),
+            TimeSpan.FromSeconds(call.ConnectedDurationSeconds), TimeSpan.FromSeconds(call.HoldDurationSeconds),
+            timeline, commandTimeline);
+    }
+
+    public async Task<IReadOnlyList<ActiveCallItem>> GetActiveCallsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var calls = await db.Calls.AsNoTracking().Where(call => ActiveStatuses.Contains(call.Status))
+            .OrderBy(call => call.StartedAtUtc).ToListAsync(cancellationToken);
+        var result = new List<ActiveCallItem>(calls.Count);
+        foreach (var call in calls) result.Add(await MapActiveAsync(call, cancellationToken));
+        return result;
+    }
+
+    public async Task<IReadOnlyList<DeviceItem>> GetDevicesAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await db.Devices.AsNoTracking().OrderByDescending(value => value.IsEnabled).ThenBy(value => value.Name).ToListAsync(cancellationToken);
+        var result = new List<DeviceItem>(rows.Count);
+        foreach (var device in rows)
+        {
+            result.Add(new DeviceItem(
+                device.Id, device.Name, device.MacAddress, device.IpAddress, device.LocalExtension,
+                device.Model, device.Firmware, RegistrationLabel(device.RegistrationStatus),
+                device.LastSeenUtc is null ? null : ToLocal(device.LastSeenUtc.Value),
+                device.LastSeenUtc >= _timeProvider.GetUtcNow().AddMinutes(-5), device.IsEnabled,
+                await _credentialStore.ExistsAsync(device.Id, cancellationToken), device.AllowedSourceIp ?? device.IpAddress,
+                device.AnswerCommand, device.RejectCommand, device.EndCommand, device.SpeakerCommand, device.OkCommand));
+        }
+        return result;
+    }
+
+    public async Task<DeviceItem> SaveDeviceAsync(DeviceEditModel model, CancellationToken cancellationToken = default)
+    {
+        var now = _timeProvider.GetUtcNow();
+        var device = model.Id is { } id ? await _devices.GetByIdAsync(id, cancellationToken) : null;
+        var isNew = device is null;
+        device ??= new Device { Id = Guid.NewGuid(), CreatedAtUtc = now };
+        device.Name = model.Name;
+        device.MacAddress = MacAddressNormalizer.Normalize(model.MacAddress);
+        device.IpAddress = IpAddressNormalizer.Normalize(model.IpAddress);
+        device.LocalExtension = model.LocalExtension;
+        device.Model = model.Model;
+        device.Firmware = model.Firmware;
+        device.AllowedSourceIp = IpAddressNormalizer.Normalize(model.AllowedSourceIp);
+        device.AnswerCommand = model.AnswerCommand;
+        device.RejectCommand = model.RejectCommand;
+        device.EndCommand = model.EndCommand;
+        device.SpeakerCommand = model.SpeakerCommand;
+        device.OkCommand = model.OkCommand;
+        device.IsEnabled = model.IsEnabled;
+        device.UpdatedAtUtc = now;
+        if (isNew) await _devices.AddAsync(device, cancellationToken); else await _devices.UpdateAsync(device, cancellationToken);
+        await _listenerConfiguration.RefreshAsync(false, cancellationToken);
+        return (await GetDevicesAsync(cancellationToken)).Single(value => value.Id == device.Id);
+    }
+
+    public async Task DeactivateDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default)
+    {
+        var device = await _devices.GetByIdAsync(deviceId, cancellationToken)
+            ?? throw new InvalidOperationException("Telefone não encontrado.");
+        device.IsEnabled = false;
+        device.UpdatedAtUtc = _timeProvider.GetUtcNow();
+        await _devices.UpdateAsync(device, cancellationToken);
+        await _listenerConfiguration.RefreshAsync(false, cancellationToken);
+    }
+
+    public Task SaveCredentialAsync(Guid deviceId, string userName, string password, CancellationToken cancellationToken = default)
+        => _credentialStore.SaveAsync(deviceId, userName, password, cancellationToken);
+
+    public Task RemoveCredentialAsync(Guid deviceId, CancellationToken cancellationToken = default)
+        => _credentialStore.RemoveAsync(deviceId, cancellationToken);
+
+    public async Task<IReadOnlyList<ContactItem>> SearchContactsAsync(string? search, CancellationToken cancellationToken = default)
+        => (await _contacts.SearchAsync(search, cancellationToken)).Select(MapContact).ToList();
+
+    public async Task<ContactItem> SaveContactAsync(ContactItem model, CancellationToken cancellationToken = default)
+    {
+        var now = _timeProvider.GetUtcNow();
+        var contact = model.Id == Guid.Empty ? null : await _contacts.GetByIdAsync(model.Id, cancellationToken);
+        var isNew = contact is null;
+        contact ??= new Contact { Id = Guid.NewGuid(), CreatedAtUtc = now };
+        contact.Extension = model.Extension.Trim();
+        contact.Name = model.Name;
+        contact.Department = model.Department;
+        contact.Notes = model.Notes;
+        contact.IsActive = model.IsActive;
+        contact.UpdatedAtUtc = now;
+        if (isNew) await _contacts.AddAsync(contact, cancellationToken); else await _contacts.UpdateAsync(contact, cancellationToken);
+        return MapContact(contact);
+    }
+
+    public async Task DeactivateContactAsync(Guid contactId, CancellationToken cancellationToken = default)
+    {
+        var contact = await _contacts.GetByIdAsync(contactId, cancellationToken)
+            ?? throw new InvalidOperationException("Contato não encontrado.");
+        contact.IsActive = false;
+        contact.UpdatedAtUtc = _timeProvider.GetUtcNow();
+        await _contacts.UpdateAsync(contact, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RawEventItem>> GetRecentRawEventsAsync(bool unknownOnly, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var query = db.RawEvents.AsNoTracking().AsQueryable();
+        if (unknownOnly) query = query.Where(value => value.EventType == TelephonyEventType.Unknown);
+        var rows = await query.OrderByDescending(value => value.ReceivedAtUtc).Take(250)
+            .ToListAsync(cancellationToken);
+        return rows.Select(value => new RawEventItem(
+            value.Id, ToLocal(value.ReceivedAtUtc), value.RawEventName, value.CallId,
+            value.RemoteIp ?? "-", value.ProcessingStatus.ToString(), value.ProcessingError)).ToList();
+    }
+
+    public async Task<IReadOnlyList<CommandAuditItem>> GetRecentCommandAuditsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await (from audit in db.CommandAudits.AsNoTracking()
+                          join device in db.Devices.AsNoTracking() on audit.DeviceId equals device.Id
+                          orderby audit.RequestedAtUtc descending
+                          select new { Audit = audit, DeviceName = device.Name })
+            .Take(250)
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(value => new CommandAuditItem(
+            value.Audit.Id,
+            ToLocal(value.Audit.RequestedAtUtc),
+            value.Audit.CompletedAtUtc is null ? null : ToLocal(value.Audit.CompletedAtUtc.Value),
+            value.Audit.DeviceId,
+            value.DeviceName,
+            value.Audit.CallId,
+            value.Audit.CommandType.ToPortugueseLabel(),
+            value.Audit.HttpStatusCode,
+            CommandResultLabel(value.Audit.Result),
+            SensitiveDataSanitizer.Sanitize(value.Audit.ErrorMessageSanitized))).ToList();
+    }
+
+    public async Task<CommandResult> SendCommandAsync(Guid deviceId, Guid? callId, string commandType, string? overrideCommand = null, CancellationToken cancellationToken = default)
+    {
+        var device = await _devices.GetByIdAsync(deviceId, cancellationToken)
+            ?? throw new InvalidOperationException("Telefone não encontrado.");
+        var (type, value) = commandType.ToUpperInvariant() switch
+        {
+            "ANSWER" => (YealinkCommandType.Answer, device.AnswerCommand),
+            "REJECT" => (YealinkCommandType.Reject, device.RejectCommand),
+            "END" => (YealinkCommandType.End, device.EndCommand),
+            "SPEAKER" => (YealinkCommandType.Speaker, device.SpeakerCommand),
+            "OK" => (YealinkCommandType.Confirm, device.OkCommand),
+            _ => (YealinkCommandType.Custom, commandType)
+        };
+        if (!string.IsNullOrWhiteSpace(overrideCommand)) value = overrideCommand;
+        var result = await _commands.SendAsync(new YealinkCommandRequest(deviceId, callId, type, value), cancellationToken);
+        return new CommandResult(result.CommandSent, result.HttpStatusCode, result.Message, result.Duration);
+    }
+
+    public async Task SimulateAsync(string eventName, CancellationToken cancellationToken = default)
+    {
+        var device = (await _devices.ListEnabledAsync(cancellationToken)).FirstOrDefault()
+            ?? throw new InvalidOperationException("Cadastre um telefone antes de simular uma chamada.");
+        var normalized = eventName.Trim().ToUpperInvariant();
+        if (normalized == "INCOMING" || string.IsNullOrWhiteSpace(_simulationCallId))
+        {
+            _simulationCallId = $"SIM-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+        }
+
+        var values = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["evento"] = [normalized],
+            ["mac"] = [device.MacAddress],
+            ["ip_tel"] = [device.IpAddress],
+            ["modelo"] = [device.Model ?? "Yealink"],
+            ["firmware"] = [device.Firmware ?? ""],
+            ["ramal_local"] = [device.LocalExtension],
+            ["local"] = [$"sip:{device.LocalExtension}@simulacao.local"],
+            ["remote"] = ["sip:2197@simulacao.local"],
+            ["nome_remoto"] = ["Arthur (simulação)"],
+            ["call_id"] = [_simulationCallId]
+        };
+        var query = "?" + string.Join('&', values.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value[0])}"));
+        var incoming = new IncomingTelephonyEvent
+        {
+            Id = Guid.NewGuid(),
+            ReceivedAtUtc = _timeProvider.GetUtcNow(),
+            RemoteIp = device.AllowedSourceIp ?? device.IpAddress,
+            RawEventName = normalized,
+            EventName = TelephonyEventNames.Normalize(normalized),
+            IsKnownEvent = TelephonyEventNames.IsKnown(normalized),
+            MacAddress = device.MacAddress,
+            PhoneIp = device.IpAddress,
+            Model = device.Model,
+            Firmware = device.Firmware,
+            LocalExtension = device.LocalExtension,
+            LocalUri = values["local"][0],
+            RemoteUri = values["remote"][0],
+            RemoteDisplayName = values["nome_remoto"][0],
+            CallId = _simulationCallId,
+            CallerId = values["nome_remoto"][0],
+            QueryString = query,
+            Parameters = values,
+            AdditionalParameters = new Dictionary<string, IReadOnlyList<string>>()
+        };
+        await _eventStore.SaveReceivedAsync(incoming, cancellationToken);
+        await _eventQueue.EnqueueAsync(incoming, cancellationToken);
+        if (normalized is "TERMINATED" or "MISSED" or "REJECTED") _simulationCallId = null;
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>> GenerateYealinkUrlsAsync(Guid deviceId, bool includeToken, CancellationToken cancellationToken = default)
+    {
+        _ = await _devices.GetByIdAsync(deviceId, cancellationToken) ?? throw new InvalidOperationException("Telefone não encontrado.");
+        var token = includeToken ? await _secrets.GetAsync(ListenerTokenKey, cancellationToken) : null;
+        if (includeToken && string.IsNullOrWhiteSpace(token))
+        {
+            throw new InvalidOperationException("Configure um token do receptor antes de gerar URLs com token.");
+        }
+        var generator = new YealinkActionUrlGenerator(_settings.Current.GetPublicBaseUri().ToString(), token);
+        return generator.GenerateAll(includeToken).ToDictionary(pair => TelephonyEventParser.ToActionUrlName(pair.Key), pair => pair.Value);
+    }
+
+    private async void OnNotificationPublished(object? sender, CallNotification notification)
+    {
+        try
+        {
+            if (notification.Kind == CallNotificationKind.Ended)
+            {
+                CallEnded?.Invoke(this, notification.Call.Id);
+                return;
+            }
+
+            var item = await MapActiveAsync(notification.Call, CancellationToken.None);
+            if (notification.Kind == CallNotificationKind.Incoming) IncomingCall?.Invoke(this, item);
+            else ActiveCallChanged?.Invoke(this, item);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning("Não foi possível publicar atualização visual da chamada: {ExceptionType}", exception.GetType().Name);
+        }
+    }
+
+    private async Task<ActiveCallItem> MapActiveAsync(Call call, CancellationToken cancellationToken)
+    {
+        var device = await _devices.GetByIdAsync(call.DeviceId, cancellationToken);
+        var contact = call.RemoteExtension is null ? null : await _contacts.GetActiveByExtensionAsync(call.RemoteExtension, cancellationToken);
+        return new ActiveCallItem(
+            call.Id, call.DeviceId, device?.Name ?? "Telefone", call.Direction.ToPortugueseLabel(),
+            contact?.Name ?? call.DisplayedRemoteName ?? call.CallerIdRaw ?? "Número desconhecido", call.RemoteExtension ?? "-",
+            call.LocalExtension ?? device?.LocalExtension ?? "-", call.Status.ToPortugueseLabel(),
+            ToLocal(call.StartedAtUtc ?? call.CreatedAtUtc), call.Status == CallStatus.Ringing,
+            call.Status == CallStatus.Ringing, call.Status.CanEnd());
+    }
+
+    private static async Task<IReadOnlyList<CallListItem>> QueryCallItems(
+        TelefoniaDbContext db, IQueryable<Call> calls, CancellationToken cancellationToken)
+    {
+        var rows = await (from call in calls
+                          join device in db.Devices.AsNoTracking() on call.DeviceId equals device.Id
+                          let contactName = db.Contacts.AsNoTracking()
+                              .Where(contact => contact.IsActive && contact.Extension == call.RemoteExtension)
+                              .OrderByDescending(contact => contact.UpdatedAtUtc)
+                              .Select(contact => contact.Name)
+                              .FirstOrDefault()
+                          select new { Call = call, DeviceName = device.Name, ContactName = contactName })
+            .ToListAsync(cancellationToken);
+        return rows.Select(row => MapCall(row.Call, row.DeviceName, row.ContactName)).ToList();
+    }
+
+    private static CallListItem MapCall(Call call, string deviceName, string? contactName) => new(
+        call.Id, call.DeviceId, deviceName, ToLocal(call.StartedAtUtc ?? call.CreatedAtUtc),
+        call.Direction.ToPortugueseLabel(), contactName ?? call.DisplayedRemoteName ?? call.CallerIdRaw ?? "Número desconhecido",
+        call.RemoteExtension ?? "-", call.LocalExtension ?? "-", call.Status.ToPortugueseLabel(),
+        TimeSpan.FromSeconds(call.RingDurationSeconds), TimeSpan.FromSeconds(call.TalkDurationSeconds),
+        TimeSpan.FromSeconds(call.TotalDurationSeconds), call.WasTransferred);
+
+    private static ContactItem MapContact(Contact value)
+        => new(value.Id, value.Extension, value.Name, value.Department, value.Notes, value.IsActive);
+
+    private static bool TryParseDirection(string? label, out CallDirection direction)
+    {
+        direction = label switch { "Recebida" => CallDirection.Incoming, "Efetuada" => CallDirection.Outgoing, "Desconhecida" => CallDirection.Unknown, _ => CallDirection.Unknown };
+        return label is "Recebida" or "Efetuada" or "Desconhecida";
+    }
+
+    private static bool TryParseStatus(string? label, out CallStatus status)
+    {
+        foreach (var candidate in Enum.GetValues<CallStatus>())
+        {
+            if (candidate.ToPortugueseLabel().Equals(label, StringComparison.OrdinalIgnoreCase)) { status = candidate; return true; }
+        }
+        status = CallStatus.Incomplete;
+        return false;
+    }
+
+    private static string RegistrationLabel(DeviceRegistrationStatus value) => value switch
+    {
+        DeviceRegistrationStatus.Registered => "Registrado",
+        DeviceRegistrationStatus.Unregistered => "Não registrado",
+        DeviceRegistrationStatus.RegistrationFailed => "Falha no registro",
+        _ => "Desconhecido"
+    };
+
+    private static string CommandResultLabel(string? value) => value switch
+    {
+        "Sent" => "Enviado",
+        "Failed" => "Falhou",
+        null or "" => "Pendente",
+        _ => SensitiveDataSanitizer.Sanitize(value) ?? "Pendente"
+    };
+
+    private static DateTimeOffset LocalToUtc(DateTime local)
+        => new(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), DisplayTimeZone));
+
+    private static DateTime ToLocal(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, DisplayTimeZone).DateTime;
+
+    private static TimeZoneInfo ResolveTimeZone()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"); }
+        catch (TimeZoneNotFoundException) { return TimeZoneInfo.FindSystemTimeZoneById("E. South America Standard Time"); }
+    }
+
+    private static readonly CallStatus[] ActiveStatuses =
+        [CallStatus.Ringing, CallStatus.Dialing, CallStatus.Answered, CallStatus.InProgress, CallStatus.OnHold];
+
+    public void Dispose() => _notifications.NotificationPublished -= OnNotificationPublished;
+}

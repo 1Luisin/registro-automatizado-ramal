@@ -1,0 +1,224 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SCMJF.Telefonia.App.Services;
+using SCMJF.Telefonia.App.Views;
+
+namespace SCMJF.Telefonia.App.ViewModels;
+
+public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageViewModel
+{
+    [ObservableProperty] private DeviceItem? _selectedDevice;
+    [ObservableProperty] private string _name = string.Empty;
+    [ObservableProperty] private string _macAddress = string.Empty;
+    [ObservableProperty] private string _ipAddress = string.Empty;
+    [ObservableProperty] private string _localExtension = string.Empty;
+    [ObservableProperty] private string? _model;
+    [ObservableProperty] private string? _firmware;
+    [ObservableProperty] private string _allowedSourceIp = string.Empty;
+    [ObservableProperty] private string _answerCommand = "ANSWER";
+    [ObservableProperty] private string _rejectCommand = "CANCEL";
+    [ObservableProperty] private string _endCommand = "CALLEND";
+    [ObservableProperty] private string _speakerCommand = "SPEAKER";
+    [ObservableProperty] private string _okCommand = "OK";
+    [ObservableProperty] private bool _isEnabled = true;
+    [ObservableProperty] private bool _includeTokenInUrls;
+
+    public override string Title => "Telefones";
+    public ObservableCollection<DeviceItem> Devices { get; } = [];
+
+    public override Task RefreshAsync(CancellationToken cancellationToken = default)
+        => RunBusyAsync(() => LoadAsync(SelectedDevice?.Id, cancellationToken));
+
+    private async Task LoadAsync(Guid? selectedId, CancellationToken cancellationToken = default)
+    {
+        var devices = await facade.GetDevicesAsync(cancellationToken);
+        Devices.Clear();
+        foreach (var device in devices)
+        {
+            Devices.Add(device);
+        }
+
+        SelectedDevice = Devices.FirstOrDefault(item => item.Id == selectedId) ?? Devices.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private void NewDevice()
+    {
+        SelectedDevice = null;
+        Name = "Telefone Yealink";
+        MacAddress = string.Empty;
+        IpAddress = string.Empty;
+        LocalExtension = string.Empty;
+        Model = string.Empty;
+        Firmware = string.Empty;
+        AllowedSourceIp = string.Empty;
+        AnswerCommand = "ANSWER";
+        RejectCommand = "CANCEL";
+        EndCommand = "CALLEND";
+        SpeakerCommand = "SPEAKER";
+        OkCommand = "OK";
+        IsEnabled = true;
+        StatusMessage = "Preencha os dados do novo telefone.";
+    }
+
+    [RelayCommand]
+    private Task SaveAsync() => RunBusyAsync(async () =>
+    {
+        Validate();
+        var saved = await facade.SaveDeviceAsync(new DeviceEditModel(
+            SelectedDevice?.Id, Name.Trim(), NormalizeMac(MacAddress), IpAddress.Trim(), LocalExtension.Trim(),
+            Model?.Trim(), Firmware?.Trim(), AllowedSourceIp.Trim(), AnswerCommand.Trim(), RejectCommand.Trim(),
+            EndCommand.Trim(), SpeakerCommand.Trim(), OkCommand.Trim(), IsEnabled));
+        StatusMessage = "Telefone salvo com sucesso.";
+        await LoadAsync(saved.Id);
+    });
+
+    [RelayCommand]
+    private async Task DeactivateAsync()
+    {
+        if (SelectedDevice is null || MessageBox.Show(
+                $"Desativar o telefone {SelectedDevice.Name}? O histórico será preservado.",
+                "Confirmar desativação", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var deviceId = SelectedDevice.Id;
+        await RunBusyAsync(async () =>
+        {
+            await facade.DeactivateDeviceAsync(deviceId);
+            StatusMessage = "Telefone desativado.";
+            await LoadAsync(null);
+        });
+    }
+
+    [RelayCommand]
+    private Task TestConnectionAsync() => TestCommandAsync("OK", null);
+
+    [RelayCommand]
+    private Task TestSpeakerAsync() => TestCommandAsync("SPEAKER", null);
+
+    [RelayCommand]
+    private Task TestRejectAlternativeAsync() => TestCommandAsync("REJECT", "X");
+
+    [RelayCommand]
+    private async Task UpdateCredentialAsync()
+    {
+        if (SelectedDevice is null)
+        {
+            ErrorMessage = "Salve o telefone antes de cadastrar a credencial.";
+            return;
+        }
+
+        var dialog = new CredentialWindow(SelectedDevice.Name) { Owner = Application.Current.MainWindow };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var deviceId = SelectedDevice.Id;
+        await RunBusyAsync(async () =>
+        {
+            await facade.SaveCredentialAsync(deviceId, dialog.UserName, dialog.Password);
+            dialog.ClearPassword();
+            StatusMessage = "Credencial protegida com DPAPI e atualizada.";
+            await LoadAsync(deviceId);
+        });
+    }
+
+    [RelayCommand]
+    private async Task RemoveCredentialAsync()
+    {
+        if (SelectedDevice is null || !SelectedDevice.HasCredential)
+        {
+            ErrorMessage = "O telefone selecionado não possui credencial configurada.";
+            return;
+        }
+
+        if (MessageBox.Show(
+                $"Remover a credencial protegida de {SelectedDevice.Name}?",
+                "Remover credencial", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var deviceId = SelectedDevice.Id;
+        await RunBusyAsync(async () =>
+        {
+            await facade.RemoveCredentialAsync(deviceId);
+            StatusMessage = "Credencial removida do armazenamento protegido.";
+            await LoadAsync(deviceId);
+        });
+    }
+
+    [RelayCommand]
+    private async Task ShowUrlsAsync()
+    {
+        if (SelectedDevice is null)
+        {
+            return;
+        }
+
+        await RunBusyAsync(async () =>
+        {
+            var urls = await facade.GenerateYealinkUrlsAsync(SelectedDevice.Id, IncludeTokenInUrls);
+            new YealinkUrlsWindow(SelectedDevice.Name, urls) { Owner = Application.Current.MainWindow }.ShowDialog();
+        });
+    }
+
+    partial void OnSelectedDeviceChanged(DeviceItem? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        Name = value.Name;
+        MacAddress = value.MacAddress;
+        IpAddress = value.IpAddress;
+        LocalExtension = value.LocalExtension;
+        Model = value.Model;
+        Firmware = value.Firmware;
+        AllowedSourceIp = value.AllowedSourceIp;
+        AnswerCommand = value.AnswerCommand;
+        RejectCommand = value.RejectCommand;
+        EndCommand = value.EndCommand;
+        SpeakerCommand = value.SpeakerCommand;
+        OkCommand = value.OkCommand;
+        IsEnabled = value.IsEnabled;
+    }
+
+    private Task TestCommandAsync(string command, string? overrideCommand) => RunBusyAsync(async () =>
+    {
+        if (SelectedDevice is null)
+        {
+            throw new InvalidOperationException("Selecione um telefone.");
+        }
+
+        var result = await facade.SendCommandAsync(SelectedDevice.Id, null, command, overrideCommand);
+        StatusMessage = result.Message;
+        if (!result.Succeeded)
+        {
+            ErrorMessage = result.Message;
+        }
+    });
+
+    private void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(MacAddress) ||
+            string.IsNullOrWhiteSpace(IpAddress) || string.IsNullOrWhiteSpace(LocalExtension))
+        {
+            throw new InvalidOperationException("Nome, MAC, IP e ramal são obrigatórios.");
+        }
+
+        if (!System.Net.IPAddress.TryParse(IpAddress, out _) || !System.Net.IPAddress.TryParse(AllowedSourceIp, out _))
+        {
+            throw new InvalidOperationException("Informe endereços IP válidos.");
+        }
+    }
+
+    private static string NormalizeMac(string mac)
+        => new(mac.Where(char.IsAsciiHexDigit).Select(char.ToUpperInvariant).ToArray());
+}

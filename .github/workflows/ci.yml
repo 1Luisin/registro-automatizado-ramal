@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  APP_VERSION: '1.0.0'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+jobs:
+  build-test-publish:
+    name: Windows / .NET 10
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: |
+            global.json
+            Directory.Packages.props
+            **/*.csproj
+
+      - name: Informações do SDK
+        shell: pwsh
+        run: dotnet --info
+
+      - name: Restaurar
+        shell: pwsh
+        run: dotnet restore .\SCMJF.Telefonia.sln
+
+      - name: Compilar Release
+        shell: pwsh
+        run: dotnet build .\SCMJF.Telefonia.sln --configuration Release --no-restore
+
+      - name: Executar testes
+        shell: pwsh
+        run: |
+          $testProjects = @(Get-ChildItem -Path .\tests -Filter *.csproj -Recurse | Sort-Object FullName)
+          if ($testProjects.Count -eq 0) {
+            throw 'Nenhum projeto de teste foi encontrado.'
+          }
+
+          foreach ($testProject in $testProjects) {
+            $trxName = "$($testProject.BaseName).trx"
+            dotnet test $testProject.FullName `
+              --configuration Release `
+              --no-build `
+              --logger "trx;LogFileName=$trxName" `
+              --results-directory .\artifacts\test-results
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Os testes de '$($testProject.Name)' falharam com código $LASTEXITCODE."
+            }
+          }
+
+      - name: Publicar Windows x64 autossuficiente
+        shell: pwsh
+        run: .\scripts\publish-win-x64.ps1 -AppVersion $env:APP_VERSION -NoRestore
+
+      - name: Compilar instalador quando Inno Setup estiver disponível
+        shell: pwsh
+        run: .\scripts\build-installer.ps1 -AppVersion $env:APP_VERSION -SkipWhenUnavailable
+
+      - name: Anexar resultados dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-windows
+          path: artifacts/test-results/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Anexar publicação Windows x64
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCMJF-Telefonia-win-x64
+          path: artifacts/publish/win-x64/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Anexar instalador quando gerado
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCMJF-Telefonia-Setup
+          path: artifacts/installer/SCMJF-Telefonia-Setup.exe
+          if-no-files-found: ignore
+          retention-days: 14

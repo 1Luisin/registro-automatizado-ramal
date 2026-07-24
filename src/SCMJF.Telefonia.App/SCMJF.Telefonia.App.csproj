@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>SCMJF.Telefonia</AssemblyName>
+    <RootNamespace>SCMJF.Telefonia.App</RootNamespace>
+    <AssemblyTitle>SCMJF Telefonia</AssemblyTitle>
+    <Product>SCMJF Telefonia</Product>
+    <Company>Santa Casa de Misericórdia de Juiz de Fora</Company>
+    <Description>Integração local com telefones IP Yealink</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SCMJF.Telefonia.Core\SCMJF.Telefonia.Core.csproj" />
+    <ProjectReference Include="..\SCMJF.Telefonia.Infrastructure\SCMJF.Telefonia.Infrastructure.csproj" />
+    <ProjectReference Include="..\SCMJF.Telefonia.Listener\SCMJF.Telefonia.Listener.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\scripts\configure-firewall.ps1" Link="scripts\configure-firewall.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\scripts\remove-firewall-rule.ps1" Link="scripts\remove-firewall-rule.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,107 @@
+<Window x:Class="SCMJF.Telefonia.App.Views.IncomingCallPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chamada recebida - SCMJF Telefonia"
+        Width="430" SizeToContent="Height" MaxHeight="620"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False" Topmost="True"
+        Loaded="OnLoaded"
+        AutomationProperties.Name="Notificação de chamada telefônica">
+  <Window.InputBindings>
+    <KeyBinding Key="Escape" Command="{Binding CloseCommand}" />
+  </Window.InputBindings>
+
+  <Border Margin="10" Padding="0" CornerRadius="14"
+          Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+          BorderThickness="1">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="22" ShadowDepth="3" Opacity="0.25" />
+    </Border.Effect>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <Border Background="{DynamicResource DarkBlueBrush}" CornerRadius="13,13,0,0" Padding="18,14">
+        <Grid>
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="10" Height="10" Fill="LightGreen" Margin="0,0,9,0" />
+            <TextBlock Foreground="White" FontWeight="SemiBold" Text="SCMJF Telefonia" />
+          </StackPanel>
+          <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="7,3" MinHeight="28"
+                  Background="Transparent" BorderThickness="0" Foreground="White"
+                  Command="{Binding CloseCommand}" ToolTip="Fechar notificação"
+                  AutomationProperties.Name="Fechar notificação">
+            <TextBlock FontFamily="Segoe Fluent Icons" FontSize="13" Text="&#xE711;" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="1" Margin="20,20,20,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="68" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Width="56" Height="56" CornerRadius="28" Background="#18198754"
+                HorizontalAlignment="Left" VerticalAlignment="Top">
+          <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                     FontFamily="Segoe Fluent Icons" FontSize="25"
+                     Foreground="{DynamicResource SuccessBrush}" Text="&#xE717;" />
+        </Border>
+        <StackPanel Grid.Column="1">
+          <TextBlock FontSize="13" Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold"
+                     Text="{Binding Status}" />
+          <TextBlock FontSize="23" FontWeight="SemiBold" Margin="0,3,0,0"
+                     Text="{Binding Name}" AutomationProperties.LiveSetting="Assertive" />
+          <TextBlock FontSize="16" Margin="0,3,0,0" Text="{Binding RemoteExtension}" />
+          <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,5,0,0">
+            <Run Text="{Binding DeviceName}" />
+            <Run Text="  •  Ramal local " />
+            <Run Text="{Binding LocalExtension}" />
+          </TextBlock>
+        </StackPanel>
+      </Grid>
+
+      <Grid Grid.Row="2" Margin="20,0,20,15">
+        <TextBlock Style="{StaticResource MutedTextStyle}">
+          <Run Text="Tempo: " />
+          <Run Text="{Binding ElapsedText}" FontWeight="SemiBold" />
+        </TextBlock>
+        <TextBlock HorizontalAlignment="Right" Style="{StaticResource MutedTextStyle}"
+                   Text="O áudio permanece no telefone" />
+      </Grid>
+
+      <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+              Padding="18,14" CornerRadius="0,0,13,13">
+        <StackPanel>
+          <ProgressBar Height="3" IsIndeterminate="True" Margin="0,0,0,9"
+                       Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <TextBlock Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}"
+                     Margin="0,0,0,9" AutomationProperties.LiveSetting="Assertive" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="8" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="8" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="AnswerButton" Grid.Column="0" Style="{StaticResource PrimaryButtonStyle}"
+                    Command="{Binding AnswerCommand}" IsEnabled="{Binding CanAnswer}"
+                    Content="_Atender" IsDefault="True" AutomationProperties.HelpText="Atende no telefone Yealink físico" />
+            <Button Grid.Column="2" Command="{Binding RejectCommand}" IsEnabled="{Binding CanReject}"
+                    Content="_Recusar" />
+            <Button Grid.Column="4" Style="{StaticResource DangerButtonStyle}"
+                    Command="{Binding EndCommand}" IsEnabled="{Binding CanEnd}"
+                    Content="_Encerrar" />
+          </Grid>
+          <Button Margin="0,10,0,0" Command="{Binding OpenApplicationCommand}"
+                  Content="Abrir o _aplicativo" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Border>
+</Window>
