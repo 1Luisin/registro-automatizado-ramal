@@ -176,8 +176,10 @@
                        Text="&#xE8F1;" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1">
               <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Text="Banco de dados" />
-              <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0,3"
-                       FontFamily="Consolas" FontSize="11.5" Text="{Binding DatabasePath}"
+              <TextBox x:Name="DatabasePathTextBox" IsReadOnly="True" BorderThickness="0"
+                       Background="Transparent" Padding="0,3"
+                       FontFamily="Consolas" FontSize="11.5"
+                       Text="{Binding DatabasePath, Mode=OneWay}"
                        ToolTip="{Binding DatabasePath}" />
             </StackPanel>
           </Grid>
@@ -190,8 +192,10 @@
                        Text="&#xE8B7;" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1">
               <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Text="Pasta de logs" />
-              <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0,3"
-                       FontFamily="Consolas" FontSize="11.5" Text="{Binding LogPath}"
+              <TextBox x:Name="LogPathTextBox" IsReadOnly="True" BorderThickness="0"
+                       Background="Transparent" Padding="0,3"
+                       FontFamily="Consolas" FontSize="11.5"
+                       Text="{Binding LogPath, Mode=OneWay}"
                        ToolTip="{Binding LogPath}" />
             </StackPanel>
           </Grid>

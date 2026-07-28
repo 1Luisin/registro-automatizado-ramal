@@ -1,9 +1,13 @@
 using System.Windows;
+using SCMJF.Telefonia.App.Services;
 
 namespace SCMJF.Telefonia.App.Views;
 
 public partial class CredentialWindow : Window
 {
+    private static readonly Size PreferredSize = new(520, 520);
+    private static readonly Size PreferredMinimumSize = new(460, 430);
+
     public CredentialWindow(string deviceName)
     {
         InitializeComponent();
@@ -11,6 +15,15 @@ public partial class CredentialWindow : Window
             ? "Telefone Yealink"
             : deviceName;
         Loaded += (_, _) => UserNameTextBox.Focus();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        DialogWindowPlacement.FitAndCenterOnOwner(
+            this,
+            PreferredSize,
+            PreferredMinimumSize);
     }
 
     public string UserName { get; private set; } = string.Empty;

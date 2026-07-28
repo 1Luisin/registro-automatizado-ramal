@@ -80,18 +80,18 @@
 
         <Grid Grid.Row="1">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="135" />
-            <ColumnDefinition Width="135" />
+            <ColumnDefinition Width="160" />
+            <ColumnDefinition Width="160" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <StackPanel Margin="0,0,10,0">
+          <StackPanel Margin="0,0,14,0">
             <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Data inicial" />
-            <DatePicker SelectedDate="{Binding From}" />
+            <DatePicker MinWidth="146" SelectedDate="{Binding From}" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Margin="0,0,10,0">
+          <StackPanel Grid.Column="1" Margin="0,0,14,0">
             <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Data final" />
-            <DatePicker SelectedDate="{Binding To}" />
+            <DatePicker MinWidth="146" SelectedDate="{Binding To}" />
           </StackPanel>
           <StackPanel Grid.Column="2" Margin="0,0,10,0">
             <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Nome" />

@@ -10,6 +10,13 @@
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
+  <Style x:Key="AppDialogWindowStyle" TargetType="Window"
+         BasedOn="{StaticResource {x:Type Window}}">
+    <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="ShowInTaskbar" Value="False" />
+  </Style>
+
   <Style TargetType="UserControl">
     <Setter Property="FontFamily" Value="Segoe UI" />
     <Setter Property="FontSize" Value="14" />
