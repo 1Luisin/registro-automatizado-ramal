@@ -27,14 +27,14 @@ public sealed class MainWindowLifecyclePolicyTests
 
     [Theory]
     [MemberData(nameof(ClosingScenarios))]
-    public void Closing_AlwaysRequestsShutdown(WindowState windowState, bool minimizeToTray)
+    public void Closing_AlwaysRequestsHide(WindowState windowState, bool minimizeToTray)
     {
         var action = MainWindowLifecyclePolicy.Evaluate(
             MainWindowLifecycleTrigger.Closing,
             windowState,
             minimizeToTray);
 
-        Assert.Equal(MainWindowLifecycleAction.Shutdown, action);
+        Assert.Equal(MainWindowLifecycleAction.Hide, action);
     }
 
     [Theory]

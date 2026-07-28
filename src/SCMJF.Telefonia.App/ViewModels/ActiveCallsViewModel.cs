@@ -9,6 +9,7 @@ namespace SCMJF.Telefonia.App.ViewModels;
 public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisposable
 {
     private readonly ITelefoniaFacade _facade;
+    private int _disposed;
 
     public ActiveCallsViewModel(ITelefoniaFacade facade)
     {
@@ -88,7 +89,7 @@ public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisp
     }
 
     private void OnCallChanged(object? sender, ActiveCallItem call)
-        => Application.Current.Dispatcher.Invoke(() =>
+        => DispatchToUi(() =>
         {
             var existing = Calls.FirstOrDefault(item => item.Id == call.Id);
             if (existing is not null)
@@ -102,7 +103,7 @@ public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisp
         });
 
     private void OnCallEnded(object? sender, Guid callId)
-        => Application.Current.Dispatcher.Invoke(() =>
+        => DispatchToUi(() =>
         {
             var existing = Calls.FirstOrDefault(item => item.Id == callId);
             if (existing is not null)
@@ -111,8 +112,39 @@ public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisp
             }
         });
 
+    private void DispatchToUi(Action action)
+    {
+        if (Volatile.Read(ref _disposed) != 0 ||
+            Application.Current?.Dispatcher is not { } dispatcher ||
+            dispatcher.HasShutdownStarted ||
+            dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (Volatile.Read(ref _disposed) == 0)
+                {
+                    action();
+                }
+            }));
+        }
+        catch (InvalidOperationException) when (
+            dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+        }
+    }
+
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         _facade.IncomingCall -= OnCallChanged;
         _facade.ActiveCallChanged -= OnCallChanged;
         _facade.CallEnded -= OnCallEnded;

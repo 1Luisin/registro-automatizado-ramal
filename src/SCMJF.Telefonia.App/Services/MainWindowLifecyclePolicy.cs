@@ -11,8 +11,7 @@ public enum MainWindowLifecycleTrigger
 public enum MainWindowLifecycleAction
 {
     None,
-    Hide,
-    Shutdown
+    Hide
 }
 
 public static class MainWindowLifecyclePolicy
@@ -23,7 +22,7 @@ public static class MainWindowLifecyclePolicy
         bool minimizeToTray) =>
         trigger switch
         {
-            MainWindowLifecycleTrigger.Closing => MainWindowLifecycleAction.Shutdown,
+            MainWindowLifecycleTrigger.Closing => MainWindowLifecycleAction.Hide,
             MainWindowLifecycleTrigger.StateChanged
                 when windowState == WindowState.Minimized && minimizeToTray =>
                     MainWindowLifecycleAction.Hide,

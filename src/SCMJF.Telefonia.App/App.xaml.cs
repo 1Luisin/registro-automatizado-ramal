@@ -21,6 +21,9 @@ namespace SCMJF.Telefonia.App;
 
 public partial class App : Application
 {
+    private static readonly TimeSpan HostStopTimeout = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan HostDisposeTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan ForcedProcessExitDelay = TimeSpan.FromSeconds(12);
     private const string SingleInstanceMutexName = "Local\\SCMJF.Telefonia.SingleInstance";
     private IHost? _host;
     private Mutex? _singleInstanceMutex;
@@ -28,6 +31,9 @@ public partial class App : Application
     private bool _ownsSingleInstanceMutex;
     private TrayIconService? _tray;
     private IncomingCallPopupManager? _popupManager;
+    private int _exitRequested;
+    private int _processResourcesReleased;
+    private int _exitWatchdogStarted;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -185,8 +191,164 @@ public partial class App : Application
             MessageBox.Show(
                 $"O SCMJF Telefonia não pôde iniciar.\n\n{safe}\n\nConsulte os logs em:\n{paths.LogDirectory}",
                 "Falha na inicialização", MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown(1);
+            RequestExit(1);
         }
+    }
+
+    public void RequestExit(int exitCode = 0)
+    {
+        if (Interlocked.CompareExchange(ref _exitRequested, 1, 0) != 0)
+        {
+            return;
+        }
+
+        // A salvaguarda nasce antes do despacho para também cobrir uma UI
+        // bloqueada que aceite a operação, mas nunca consiga executá-la.
+        StartExitWatchdog(exitCode);
+
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+        {
+            ReleaseProcessResources();
+            Environment.Exit(exitCode);
+        }
+
+        try
+        {
+            // Sempre agenda a saída para que um clique no menu da bandeja termine
+            // antes de o NotifyIcon e seu menu serem descartados.
+            _ = Dispatcher.BeginInvoke(
+                DispatcherPriority.Send,
+                new Action(() => _ = ExitApplicationAsync(exitCode)));
+        }
+        catch (InvalidOperationException)
+        {
+            ReleaseProcessResources();
+            Environment.Exit(exitCode);
+        }
+    }
+
+    private async Task ExitApplicationAsync(int exitCode)
+    {
+        var hostCleanupSucceeded = true;
+        try
+        {
+            Log.Information("Solicitação de saída recebida; iniciando encerramento ordenado");
+
+            if (MainWindow is MainWindow mainWindow)
+            {
+                mainWindow.PrepareForApplicationExit();
+                mainWindow.Hide();
+            }
+
+            _popupManager?.Dispose();
+            _popupManager = null;
+            _tray?.Dispose();
+            _tray = null;
+
+            var host = _host;
+            _host = null;
+            if (host is not null)
+            {
+                hostCleanupSucceeded = await StopAndDisposeHostAsync(host);
+            }
+
+            Log.Information("Encerramento ordenado concluído; finalizando processo");
+        }
+        catch (Exception exception)
+        {
+            hostCleanupSucceeded = false;
+            Log.Error(
+                "Falha durante o encerramento ordenado: {ExceptionType}",
+                exception.GetType().Name);
+        }
+        finally
+        {
+            if (!hostCleanupSucceeded)
+            {
+                Log.Error("O encerramento ordenado falhou; finalizando o processo imediatamente");
+                ReleaseProcessResources();
+                Environment.Exit(exitCode);
+            }
+
+            try
+            {
+                Shutdown(exitCode);
+            }
+            catch (InvalidOperationException)
+            {
+                ReleaseProcessResources();
+                Environment.Exit(exitCode);
+            }
+        }
+    }
+
+    private static async Task<bool> StopAndDisposeHostAsync(IHost host)
+    {
+        var stopTimedOut = false;
+        var stopSucceeded = false;
+        using (var cancellation = new CancellationTokenSource(HostStopTimeout))
+        {
+            try
+            {
+                await Task.Run(
+                        async () => await host.StopAsync(cancellation.Token).ConfigureAwait(false))
+                    .WaitAsync(HostStopTimeout + TimeSpan.FromSeconds(1));
+                stopSucceeded = true;
+                Log.Information("Serviços em segundo plano encerrados");
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                stopTimedOut = true;
+                Log.Warning("Tempo limite excedido ao parar serviços em segundo plano");
+            }
+            catch (TimeoutException)
+            {
+                stopTimedOut = true;
+                Log.Warning("Serviços em segundo plano não responderam ao prazo de encerramento");
+            }
+            catch (Exception exception)
+            {
+                Log.Warning(
+                    "Falha ao parar serviços em segundo plano: {ExceptionType}",
+                    exception.GetType().Name);
+            }
+        }
+
+        if (stopTimedOut)
+        {
+            return false;
+        }
+
+        var disposeSucceeded = false;
+        try
+        {
+            await Task.Run(async () =>
+                {
+                    if (host is IAsyncDisposable asyncDisposable)
+                    {
+                        await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        host.Dispose();
+                    }
+                })
+                .WaitAsync(HostDisposeTimeout);
+            disposeSucceeded = true;
+            Log.Information("Recursos do host liberados");
+        }
+        catch (TimeoutException)
+        {
+            Log.Warning("Tempo limite excedido ao liberar recursos do host");
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(
+                "Falha ao liberar recursos do host: {ExceptionType}",
+                exception.GetType().Name);
+        }
+
+        return stopSucceeded && disposeSucceeded;
     }
 
     private static void RegisterPresentation(IServiceCollection services)
@@ -231,21 +393,60 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        Log.Information("Encerrando SCMJF Telefonia");
         _popupManager?.Dispose();
+        _popupManager = null;
         _tray?.Dispose();
-        if (_host is not null)
+        _tray = null;
+        StartExitWatchdog(e.ApplicationExitCode);
+        ReleaseProcessResources();
+        base.OnExit(e);
+    }
+
+    private void ReleaseProcessResources()
+    {
+        if (Interlocked.Exchange(ref _processResourcesReleased, 1) != 0)
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            try { _host.StopAsync(timeout.Token).GetAwaiter().GetResult(); }
-            catch (OperationCanceledException) { Log.Warning("Tempo limite excedido durante o encerramento"); }
-            _host.Dispose();
+            return;
         }
 
+        DispatcherUnhandledException -= OnDispatcherUnhandledException;
+        TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
         _singleInstanceFileLock?.Dispose();
-        if (_ownsSingleInstanceMutex) _singleInstanceMutex?.ReleaseMutex();
+        _singleInstanceFileLock = null;
+        if (_ownsSingleInstanceMutex)
+        {
+            try
+            {
+                _singleInstanceMutex?.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+                // O watchdog finalizará o processo e o sistema liberará o handle.
+            }
+        }
+
+        _ownsSingleInstanceMutex = false;
         _singleInstanceMutex?.Dispose();
+        _singleInstanceMutex = null;
         Log.CloseAndFlush();
-        base.OnExit(e);
+    }
+
+    private void StartExitWatchdog(int exitCode)
+    {
+        if (Interlocked.Exchange(ref _exitWatchdogStarted, 1) != 0)
+        {
+            return;
+        }
+
+        var watchdog = new Thread(() =>
+        {
+            Thread.Sleep(ForcedProcessExitDelay);
+            Environment.Exit(exitCode);
+        })
+        {
+            IsBackground = true,
+            Name = "SCMJF.Telefonia.ExitWatchdog"
+        };
+        watchdog.Start();
     }
 }

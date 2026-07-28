@@ -168,7 +168,14 @@ public partial class SettingsViewModel : OperationPageViewModel
             MessageBox.Show(
                 "Backup validado e preparado. O aplicativo será encerrado; a restauração será aplicada no próximo início, antes de qualquer acesso ao banco.",
                 "Restauração preparada", MessageBoxButton.OK, MessageBoxImage.Information);
-            Application.Current.Shutdown();
+            if (Application.Current is App app)
+            {
+                app.RequestExit();
+            }
+            else
+            {
+                Application.Current.Shutdown();
+            }
         });
     }
 

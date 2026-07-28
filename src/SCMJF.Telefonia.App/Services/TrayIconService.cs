@@ -16,14 +16,16 @@ public sealed class TrayIconService(
     private readonly Forms.ToolStripMenuItem _listenerStatus = new();
     private readonly Forms.ToolStripMenuItem _recentCalls = new("Últimas chamadas");
     private readonly Forms.ToolStripMenuItem _pauseNotifications = new();
+    private Forms.ContextMenuStrip? _menu;
     private Drawing.Icon? _applicationIcon;
     private bool _initialized;
+    private int _disposed;
 
     public void Initialize()
     {
         if (_initialized) return;
         _initialized = true;
-        var menu = new Forms.ContextMenuStrip();
+        var menu = _menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Abrir SCMJF Telefonia", null, (_, _) => ShowMainWindow());
         _listenerStatus.Enabled = false;
         menu.Items.Add(_listenerStatus);
@@ -177,8 +179,16 @@ public sealed class TrayIconService(
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         _icon.Visible = false;
+        _icon.ContextMenuStrip = null;
         _icon.Dispose();
+        _menu?.Dispose();
+        _menu = null;
         _applicationIcon?.Dispose();
         _applicationIcon = null;
     }

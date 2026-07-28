@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using SCMJF.Telefonia.App.Services;
+using SCMJF.Telefonia.App.ViewModels;
 using SCMJF.Telefonia.App.Views;
 
 namespace SCMJF.Telefonia.App.Tests.Views;
@@ -13,7 +14,7 @@ namespace SCMJF.Telefonia.App.Tests.Views;
 public sealed class ActiveCallsViewBindingTests
 {
     [Fact]
-    public async Task DisplayBindingsAreOneWayAndLoadWithReadOnlyProperties()
+    public async Task DisplayBindingsAndNativeWindowLifecycleBehaveCorrectly()
     {
         await RunInStaAsync(() =>
         {
@@ -72,12 +73,57 @@ public sealed class ActiveCallsViewBindingTests
                     expectedBackground);
                 AssertIconGlyphRendering(application);
                 AssertDatePickerTextAreaIsTransparent(application);
+                AssertNativeCloseHidesWindow();
             }
             finally
             {
                 application.Shutdown();
             }
         });
+    }
+
+    private static void AssertNativeCloseHidesWindow()
+    {
+        using var viewModel = new MainViewModel([new LifecyclePage()]);
+        var window = new MainWindow(viewModel)
+        {
+            ShowActivated = false,
+            Opacity = 0
+        };
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+
+        try
+        {
+            window.Show();
+            window.Dispatcher.Invoke(
+                () => { },
+                System.Windows.Threading.DispatcherPriority.Loaded);
+            var originalHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+
+            window.Close();
+            window.Dispatcher.Invoke(
+                () => { },
+                System.Windows.Threading.DispatcherPriority.Background);
+
+            Assert.False(window.IsVisible);
+            Assert.False(closed);
+            Assert.False(window.Dispatcher.HasShutdownStarted);
+            Assert.NotEqual(IntPtr.Zero, originalHandle);
+            Assert.Equal(
+                originalHandle,
+                new System.Windows.Interop.WindowInteropHelper(window).Handle);
+
+            window.Show();
+            Assert.True(window.IsVisible);
+        }
+        finally
+        {
+            window.PrepareForApplicationExit();
+            window.Close();
+        }
+
+        Assert.True(closed);
     }
 
     private static void AssertDialogUsesTheme(
@@ -278,6 +324,14 @@ public sealed class ActiveCallsViewBindingTests
         public string? StatusMessage => null;
 
         public string? ErrorMessage => null;
+    }
+
+    private sealed class LifecyclePage : PageViewModel
+    {
+        public override string Title => "Teste";
+
+        public override Task RefreshAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 }
 

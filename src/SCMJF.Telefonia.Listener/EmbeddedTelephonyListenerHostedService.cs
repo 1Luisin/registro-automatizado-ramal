@@ -101,11 +101,19 @@ public sealed class EmbeddedTelephonyListenerHostedService(
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            if (_application is not null)
+            var application = _application;
+            _application = null;
+            if (application is not null)
             {
-                await _application.StopAsync(cancellationToken);
-                await _application.DisposeAsync();
-                _application = null;
+                try
+                {
+                    await application.StopAsync(cancellationToken);
+                }
+                finally
+                {
+                    IsRunning = false;
+                    await application.DisposeAsync().AsTask().WaitAsync(cancellationToken);
+                }
             }
 
             IsRunning = false;
@@ -118,9 +126,11 @@ public sealed class EmbeddedTelephonyListenerHostedService(
 
     public async ValueTask DisposeAsync()
     {
-        if (_application is not null)
+        var application = _application;
+        _application = null;
+        if (application is not null)
         {
-            await _application.DisposeAsync();
+            await application.DisposeAsync();
         }
 
         _gate.Dispose();

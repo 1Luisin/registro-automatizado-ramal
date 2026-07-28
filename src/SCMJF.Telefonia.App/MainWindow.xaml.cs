@@ -83,14 +83,17 @@ public partial class MainWindow : Window
 
     public void CloseApplication()
     {
-        if (_allowClose)
+        if (Application.Current is App app)
         {
+            app.RequestExit();
             return;
         }
 
         _allowClose = true;
         Application.Current.Shutdown();
     }
+
+    public void PrepareForApplicationExit() => _allowClose = true;
 
     private Rect GetCurrentMonitorWorkArea()
     {
@@ -182,9 +185,10 @@ public partial class MainWindow : Window
             WindowState,
             minimizeToTray);
 
-        if (lifecycleAction == MainWindowLifecycleAction.Shutdown)
+        if (lifecycleAction == MainWindowLifecycleAction.Hide)
         {
-            CloseApplication();
+            e.Cancel = true;
+            Hide();
         }
     }
 }
