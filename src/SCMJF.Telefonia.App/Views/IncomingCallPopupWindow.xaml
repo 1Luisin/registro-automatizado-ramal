@@ -5,6 +5,7 @@
         Width="448" SizeToContent="Height" MaxHeight="640"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
         Background="Transparent" ShowInTaskbar="False" Topmost="True"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         Loaded="OnLoaded"
         AutomationProperties.Name="Notificação de chamada telefônica">
   <Window.InputBindings>

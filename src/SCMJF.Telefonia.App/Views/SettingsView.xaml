@@ -7,12 +7,22 @@
              DataContextChanged="OnDataContextChanged"
              Loaded="OnLoaded"
              Unloaded="OnUnloaded"
+             Foreground="{DynamicResource TextPrimaryBrush}"
              mc:Ignorable="d">
   <UserControl.Resources>
     <Style x:Key="SettingsFieldLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource MutedTextStyle}">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style x:Key="SettingsCardTitleStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="SettingsSectionTitleStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style x:Key="SettingsCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
       <Setter Property="Margin" Value="0,0,0,14" />
@@ -75,7 +85,7 @@
                            Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE968;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
-                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Receptor HTTP" />
+                <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="Receptor HTTP" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
                            Text="Escuta local e endereço anunciado ao Yealink" />
               </StackPanel>
@@ -109,7 +119,7 @@
                   <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
                              Foreground="{DynamicResource InstitutionalBlueBrush}"
                              Text="&#xE72E;" Margin="0,0,8,0" />
-                  <TextBlock FontWeight="SemiBold" Text="Token dos eventos" />
+                  <TextBlock Style="{StaticResource SettingsSectionTitleStyle}" Text="Token dos eventos" />
                 </StackPanel>
                 <CheckBox IsChecked="{Binding RequireToken}" Content="_Exigir token nas requisições"
                           Margin="0,11,0,0" />
@@ -171,7 +181,7 @@
                            Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE713;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
-                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Windows e notificações" />
+                <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="Windows e notificações" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
                            Text="Inicialização, bandeja e alertas de chamada" />
               </StackPanel>
@@ -187,7 +197,7 @@
               <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
                          Foreground="{DynamicResource InstitutionalBlueBrush}"
                          Text="&#xE7F4;" Margin="0,0,8,0" />
-              <TextBlock FontWeight="SemiBold" Text="Avisos de chamada" />
+              <TextBlock Style="{StaticResource SettingsSectionTitleStyle}" Text="Avisos de chamada" />
             </StackPanel>
             <CheckBox IsChecked="{Binding PopupSoundEnabled}" Content="Reproduzir _som ao receber chamada" />
             <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Margin="0,14,0,6"
@@ -224,7 +234,7 @@
                            Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE8F1;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
-                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Banco, logs e backups" />
+                <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="Banco, logs e backups" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
                            Text="Retenção e cópias locais de segurança" />
               </StackPanel>
@@ -288,7 +298,7 @@
                            Foreground="{DynamicResource WarningBrush}" Text="&#xE72E;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
-                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Firewall do Windows" />
+                <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="Firewall do Windows" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
                            Text="Acesso restrito à rede interna" />
               </StackPanel>

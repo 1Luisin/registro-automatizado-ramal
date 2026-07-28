@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              d:DesignHeight="760" d:DesignWidth="1120"
+             Foreground="{DynamicResource TextPrimaryBrush}"
              mc:Ignorable="d">
   <UserControl.Resources>
     <Style x:Key="DeviceFieldLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource MutedTextStyle}">
@@ -83,7 +84,8 @@
               <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="9,4"
                       CornerRadius="10" Background="{DynamicResource AppBackgroundBrush}"
                       BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                <TextBlock FontSize="11" FontWeight="SemiBold"
+                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="11" FontWeight="SemiBold"
                            Text="{Binding Devices.Count, StringFormat={}{0} telefone(s)}" />
               </Border>
             </Grid>
@@ -185,6 +187,7 @@
                     </Ellipse.Style>
                   </Ellipse>
                   <TextBlock FontSize="11" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
                              Text="{Binding SelectedDevice.RegistrationStatus}" />
                 </StackPanel>
               </Border>

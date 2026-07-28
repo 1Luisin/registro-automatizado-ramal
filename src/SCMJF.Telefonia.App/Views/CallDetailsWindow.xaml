@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Detalhes da ligação" Width="1080" Height="780"
         MinWidth="860" MinHeight="640" WindowStartupLocation="CenterOwner"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         ShowInTaskbar="False">
   <Window.Resources>
     <Style x:Key="DetailLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource MutedTextStyle}">
@@ -11,10 +12,12 @@
       <Setter Property="Margin" Value="0,6" />
     </Style>
     <Style x:Key="DetailValueStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
       <Setter Property="Margin" Value="0,6" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style x:Key="MetricValueStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
       <Setter Property="FontSize" Value="21" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="0,7,0,0" />
