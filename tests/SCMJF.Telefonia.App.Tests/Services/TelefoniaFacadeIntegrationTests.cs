@@ -82,6 +82,8 @@ public sealed class TelefoniaFacadeIntegrationTests
     [InlineData("ANSWER", "ESTABLISHED")]
     [InlineData("REJECT", "REJECTED")]
     [InlineData("END", "TERMINATED")]
+    [InlineData("HOLD", "HOLD")]
+    [InlineData("UNHOLD", "UNHOLD")]
     public async Task SimulationCallCommandsPublishSyntheticEventsWithoutUsingPhysicalService(
         string command,
         string expectedEvent)
@@ -91,7 +93,12 @@ public sealed class TelefoniaFacadeIntegrationTests
         var call = await fixture.SeedCallAsync(
             "SIM-persisted-call",
             1,
-            command == "END" ? CallStatus.InProgress : CallStatus.Ringing,
+            command switch
+            {
+                "END" or "HOLD" => CallStatus.InProgress,
+                "UNHOLD" => CallStatus.OnHold,
+                _ => CallStatus.Ringing
+            },
             new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero));
 
         var result = await fixture.Facade.SendCommandAsync(
@@ -112,19 +119,22 @@ public sealed class TelefoniaFacadeIntegrationTests
     }
 
     [Theory]
-    [InlineData("ANSWER", YealinkCommandType.Answer)]
-    [InlineData("REJECT", YealinkCommandType.Reject)]
-    [InlineData("END", YealinkCommandType.End)]
+    [InlineData("ANSWER", YealinkCommandType.Answer, "ANSWER")]
+    [InlineData("REJECT", YealinkCommandType.Reject, "CANCEL")]
+    [InlineData("END", YealinkCommandType.End, "CALLEND")]
+    [InlineData("HOLD", YealinkCommandType.Hold, "TEST-HOLD")]
+    [InlineData("UNHOLD", YealinkCommandType.Resume, "TEST-RESUME")]
     public async Task RealCallCommandsContinueUsingPhysicalService(
         string command,
-        YealinkCommandType expectedCommandType)
+        YealinkCommandType expectedCommandType,
+        string expectedCommandValue)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await FacadeFixture.CreateAsync();
         var call = await fixture.SeedCallAsync(
             "real-call",
             1,
-            CallStatus.InProgress,
+            command == "UNHOLD" ? CallStatus.OnHold : CallStatus.InProgress,
             new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero));
 
         var result = await fixture.Facade.SendCommandAsync(
@@ -138,6 +148,7 @@ public sealed class TelefoniaFacadeIntegrationTests
         Assert.Equal(fixture.Device.Id, request.DeviceId);
         Assert.Equal(call.Id, request.CallId);
         Assert.Equal(expectedCommandType, request.CommandType);
+        Assert.Equal(expectedCommandValue, request.CommandValue);
         Assert.Empty(fixture.EventStore.SavedEvents);
         Assert.Empty(fixture.EventChannel.EnqueuedEvents);
     }
@@ -240,6 +251,8 @@ public sealed class TelefoniaFacadeIntegrationTests
                 MacAddress = "805E0C22913E",
                 IpAddress = "172.18.93.168",
                 LocalExtension = "STJF-2199",
+                HoldCommand = "TEST-HOLD",
+                ResumeCommand = "TEST-RESUME",
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };

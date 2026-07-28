@@ -7,7 +7,7 @@ namespace SCMJF.Telefonia.App.Tests.ViewModels;
 public sealed class IncomingCallPopupViewModelButtonStateTests
 {
     [Fact]
-    public void IncomingAndEstablishedUpdatesChangeAvailableButtons()
+    public void IncomingInProgressAndOnHoldUpdatesChangeAvailableButtons()
     {
         var facade = new FakeTelefoniaFacade();
         using var viewModel = CreateViewModel(TestModels.ActiveCall(), facade);
@@ -15,17 +15,40 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
         Assert.True(viewModel.CanAnswer);
         Assert.True(viewModel.CanReject);
         Assert.False(viewModel.CanEnd);
+        Assert.False(viewModel.CanHold);
+        Assert.False(viewModel.CanResume);
+        Assert.True(viewModel.AnswerCommand.CanExecute(null));
+        Assert.False(viewModel.HoldCommand.CanExecute(null));
+        Assert.False(viewModel.ResumeCommand.CanExecute(null));
 
         viewModel.Update(TestModels.ActiveCall(
             canAnswer: false,
             canReject: false,
             canEnd: true,
-            status: "Em conversa"));
+            status: "Em andamento",
+            canHold: true));
 
         Assert.False(viewModel.CanAnswer);
         Assert.False(viewModel.CanReject);
         Assert.True(viewModel.CanEnd);
-        Assert.Equal("Em conversa", viewModel.Status);
+        Assert.True(viewModel.CanHold);
+        Assert.False(viewModel.CanResume);
+        Assert.True(viewModel.HoldCommand.CanExecute(null));
+        Assert.False(viewModel.ResumeCommand.CanExecute(null));
+        Assert.Equal("Em andamento", viewModel.Status);
+
+        viewModel.Update(TestModels.ActiveCall(
+            canAnswer: false,
+            canReject: false,
+            canEnd: true,
+            status: "Em espera",
+            canResume: true));
+
+        Assert.False(viewModel.CanHold);
+        Assert.True(viewModel.CanResume);
+        Assert.False(viewModel.HoldCommand.CanExecute(null));
+        Assert.True(viewModel.ResumeCommand.CanExecute(null));
+        Assert.Equal("Em espera", viewModel.Status);
     }
 
     [Fact]
@@ -37,11 +60,20 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
             canAnswer: false,
             canReject: false,
             canEnd: false,
-            status: "Finalizada"));
+            status: "Finalizada",
+            canHold: false,
+            canResume: false));
 
         Assert.False(viewModel.CanAnswer);
         Assert.False(viewModel.CanReject);
         Assert.False(viewModel.CanEnd);
+        Assert.False(viewModel.CanHold);
+        Assert.False(viewModel.CanResume);
+        Assert.False(viewModel.AnswerCommand.CanExecute(null));
+        Assert.False(viewModel.RejectCommand.CanExecute(null));
+        Assert.False(viewModel.EndCommand.CanExecute(null));
+        Assert.False(viewModel.HoldCommand.CanExecute(null));
+        Assert.False(viewModel.ResumeCommand.CanExecute(null));
     }
 
     [Fact]
@@ -49,25 +81,83 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
     {
         var completion = new TaskCompletionSource<CommandResult>(
             TaskCreationOptions.RunContinuationsAsynchronously);
+        string? sentCommand = null;
         var facade = new FakeTelefoniaFacade
         {
-            CommandHandler = (_, _, _, _, _) => completion.Task
+            CommandHandler = (_, _, command, _, _) =>
+            {
+                sentCommand = command;
+                return completion.Task;
+            }
         };
-        using var viewModel = CreateViewModel(TestModels.ActiveCall(), facade);
+        using var viewModel = CreateViewModel(TestModels.ActiveCall(
+            canAnswer: false,
+            canReject: false,
+            canEnd: true,
+            status: "Em andamento",
+            canHold: true), facade);
 
-        var answer = viewModel.AnswerCommand.ExecuteAsync(null);
+        var hold = viewModel.HoldCommand.ExecuteAsync(null);
         Assert.True(viewModel.IsBusy);
-        Assert.Equal("Atendendo...", viewModel.Status);
+        Assert.Equal("HOLD", sentCommand);
+        Assert.Equal("Em andamento", viewModel.Status);
+        Assert.Equal("Pausando chamada...", viewModel.CommandMessage);
+        Assert.False(viewModel.HoldCommand.CanExecute(null));
+        Assert.False(viewModel.EndCommand.CanExecute(null));
 
-        await viewModel.RejectCommand.ExecuteAsync(null);
+        await viewModel.EndCommand.ExecuteAsync(null);
 
         Assert.Equal(1, facade.CommandCallCount);
 
-        completion.SetResult(new CommandResult(true, 200, "Atendida.", TimeSpan.Zero));
-        await answer;
+        completion.SetResult(new CommandResult(true, 200, "Comando enviado.", TimeSpan.Zero));
+        await hold;
 
         Assert.False(viewModel.IsBusy);
-        Assert.Equal("Atendida.", viewModel.Status);
+        Assert.Equal("Em andamento", viewModel.Status);
+        Assert.Equal("Comando enviado.", viewModel.CommandMessage);
+        Assert.True(viewModel.HoldCommand.CanExecute(null));
+        Assert.True(viewModel.EndCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData(false, true, "UNHOLD")]
+    [InlineData(true, false, "HOLD")]
+    public async Task HoldAndResumeCommandsSendExpectedCommandWithoutOverwritingStatus(
+        bool canHold,
+        bool canResume,
+        string expectedCommand)
+    {
+        string? sentCommand = null;
+        var facade = new FakeTelefoniaFacade
+        {
+            CommandHandler = (_, _, command, _, _) =>
+            {
+                sentCommand = command;
+                return Task.FromResult(new CommandResult(true, 200, "Comando enviado.", TimeSpan.Zero));
+            }
+        };
+        var status = canResume ? "Em espera" : "Em andamento";
+        using var viewModel = CreateViewModel(TestModels.ActiveCall(
+            canAnswer: false,
+            canReject: false,
+            canEnd: true,
+            status: status,
+            canHold: canHold,
+            canResume: canResume), facade);
+
+        if (canHold)
+        {
+            await viewModel.HoldCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            await viewModel.ResumeCommand.ExecuteAsync(null);
+        }
+
+        Assert.Equal(expectedCommand, sentCommand);
+        Assert.Equal(status, viewModel.Status);
+        Assert.Equal("Comando enviado.", viewModel.CommandMessage);
+        Assert.Null(viewModel.ErrorMessage);
     }
 
     [Fact]
@@ -84,6 +174,7 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
 
         Assert.False(viewModel.IsBusy);
         Assert.Equal("Tocando", viewModel.Status);
+        Assert.Null(viewModel.CommandMessage);
         Assert.Equal("Credencial inválida.", viewModel.ErrorMessage);
     }
 

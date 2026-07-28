@@ -8,7 +8,9 @@ internal static class TestModels
         bool canAnswer = true,
         bool canReject = true,
         bool canEnd = false,
-        string status = "Tocando")
+        string status = "Tocando",
+        bool canHold = false,
+        bool canResume = false)
         => new(
             Guid.Parse("11111111-1111-1111-1111-111111111111"),
             Guid.Parse("22222222-2222-2222-2222-222222222222"),
@@ -21,7 +23,9 @@ internal static class TestModels
             DateTime.Now.AddSeconds(-3),
             canAnswer,
             canReject,
-            canEnd);
+            canEnd,
+            canHold,
+            canResume);
 
     public static DeviceItem Device(bool hasCredential = true)
         => new(
@@ -42,5 +46,7 @@ internal static class TestModels
             "CANCEL",
             "CALLEND",
             "SPEAKER",
-            "OK");
+            "OK",
+            "F_HOLD",
+            "F1");
 }

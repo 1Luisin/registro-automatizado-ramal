@@ -23,7 +23,10 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _canAnswer;
     [ObservableProperty] private bool _canReject;
     [ObservableProperty] private bool _canEnd;
+    [ObservableProperty] private bool _canHold;
+    [ObservableProperty] private bool _canResume;
     [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string? _commandMessage;
     [ObservableProperty] private string? _errorMessage;
 
     public IncomingCallPopupViewModel(
@@ -44,19 +47,27 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         _canAnswer = call.CanAnswer;
         _canReject = call.CanReject;
         _canEnd = call.CanEnd;
+        _canHold = call.CanHold;
+        _canResume = call.CanResume;
         _ = UpdateTimerAsync(_cancellation.Token);
     }
 
     public Guid CallId => _call.Id;
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanAnswerCall))]
     private Task AnswerAsync() => SendAsync("ANSWER", "Atendendo...");
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRejectCall))]
     private Task RejectAsync() => SendAsync("REJECT", "Recusando...");
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEndCall))]
     private Task EndAsync() => SendAsync("END", "Encerrando...");
+
+    [RelayCommand(CanExecute = nameof(CanHoldCall))]
+    private Task HoldAsync() => SendAsync("HOLD", "Pausando chamada...");
+
+    [RelayCommand(CanExecute = nameof(CanResumeCall))]
+    private Task ResumeAsync() => SendAsync("UNHOLD", "Despausando chamada...");
 
     [RelayCommand]
     private void OpenApplication() => _openApplication();
@@ -75,6 +86,9 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         CanAnswer = call.CanAnswer;
         CanReject = call.CanReject;
         CanEnd = call.CanEnd;
+        CanHold = call.CanHold;
+        CanResume = call.CanResume;
+        CommandMessage = null;
         ErrorMessage = null;
     }
 
@@ -87,29 +101,50 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
 
         IsBusy = true;
         ErrorMessage = null;
-        Status = pendingStatus;
+        CommandMessage = pendingStatus;
         try
         {
             var result = await _facade.SendCommandAsync(_call.DeviceId, _call.Id, type);
             if (!result.Succeeded)
             {
                 ErrorMessage = result.Message;
-                Status = _call.Status;
+                CommandMessage = null;
             }
             else
             {
-                Status = result.Message;
+                CommandMessage = result.Message;
             }
         }
         catch (Exception exception)
         {
             ErrorMessage = exception.Message;
-            Status = _call.Status;
+            CommandMessage = null;
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private bool CanAnswerCall() => CanAnswer && !IsBusy;
+    private bool CanRejectCall() => CanReject && !IsBusy;
+    private bool CanEndCall() => CanEnd && !IsBusy;
+    private bool CanHoldCall() => CanHold && !IsBusy;
+    private bool CanResumeCall() => CanResume && !IsBusy;
+
+    partial void OnCanAnswerChanged(bool value) => AnswerCommand.NotifyCanExecuteChanged();
+    partial void OnCanRejectChanged(bool value) => RejectCommand.NotifyCanExecuteChanged();
+    partial void OnCanEndChanged(bool value) => EndCommand.NotifyCanExecuteChanged();
+    partial void OnCanHoldChanged(bool value) => HoldCommand.NotifyCanExecuteChanged();
+    partial void OnCanResumeChanged(bool value) => ResumeCommand.NotifyCanExecuteChanged();
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        AnswerCommand.NotifyCanExecuteChanged();
+        RejectCommand.NotifyCanExecuteChanged();
+        EndCommand.NotifyCanExecuteChanged();
+        HoldCommand.NotifyCanExecuteChanged();
+        ResumeCommand.NotifyCanExecuteChanged();
     }
 
     private async Task UpdateTimerAsync(CancellationToken cancellationToken)

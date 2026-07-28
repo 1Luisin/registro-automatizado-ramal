@@ -111,8 +111,11 @@
         <StackPanel>
           <ProgressBar Height="3" IsIndeterminate="True" Margin="0,0,0,10"
                        Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <TextBlock Foreground="{DynamicResource SuccessBrush}" Text="{Binding CommandMessage}"
+                     FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="42" Margin="0,0,0,6"
+                     AutomationProperties.LiveSetting="Polite" />
           <TextBlock Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}"
-                     FontWeight="SemiBold" Margin="0,0,0,10"
+                     FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="48" Margin="0,0,0,10"
                      AutomationProperties.LiveSetting="Assertive" />
           <Grid>
             <Grid.ColumnDefinitions>
@@ -141,6 +144,30 @@
               <StackPanel Orientation="Horizontal">
                 <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE778;" Margin="0,0,7,0" />
                 <AccessText Text="_Encerrar" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <Grid Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="8" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Command="{Binding HoldCommand}" IsEnabled="{Binding CanHold}"
+                    ToolTip="Colocar a chamada em espera no telefone Yealink"
+                    AutomationProperties.Name="Pausar chamada">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE769;" Margin="0,0,7,0" />
+                <AccessText Text="_Pausar" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource PrimaryButtonStyle}"
+                    Command="{Binding ResumeCommand}" IsEnabled="{Binding CanResume}"
+                    ToolTip="Retomar a chamada em espera no telefone Yealink"
+                    AutomationProperties.Name="Despausar chamada">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE768;" Margin="0,0,7,0" />
+                <AccessText Text="_Despausar" />
               </StackPanel>
             </Button>
           </Grid>

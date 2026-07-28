@@ -221,7 +221,8 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
                 device.LastSeenUtc is null ? null : ToLocal(device.LastSeenUtc.Value),
                 device.LastSeenUtc >= _timeProvider.GetUtcNow().AddMinutes(-5), device.IsEnabled,
                 await _credentialStore.ExistsAsync(device.Id, cancellationToken), device.AllowedSourceIp ?? device.IpAddress,
-                device.AnswerCommand, device.RejectCommand, device.EndCommand, device.SpeakerCommand, device.OkCommand));
+                device.AnswerCommand, device.RejectCommand, device.EndCommand, device.SpeakerCommand, device.OkCommand,
+                device.HoldCommand, device.ResumeCommand));
         }
         return result;
     }
@@ -244,6 +245,8 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         device.EndCommand = model.EndCommand;
         device.SpeakerCommand = model.SpeakerCommand;
         device.OkCommand = model.OkCommand;
+        device.HoldCommand = model.HoldCommand;
+        device.ResumeCommand = model.ResumeCommand;
         device.IsEnabled = model.IsEnabled;
         device.UpdatedAtUtc = now;
         if (isNew) await _devices.AddAsync(device, cancellationToken); else await _devices.UpdateAsync(device, cancellationToken);
@@ -336,7 +339,8 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         var device = await _devices.GetByIdAsync(deviceId, cancellationToken)
             ?? throw new InvalidOperationException("Telefone não encontrado.");
         var normalizedCommand = commandType.Trim().ToUpperInvariant();
-        if (callId is { } selectedCallId && normalizedCommand is "ANSWER" or "REJECT" or "END")
+        if (callId is { } selectedCallId &&
+            normalizedCommand is "ANSWER" or "REJECT" or "END" or "HOLD" or "UNHOLD" or "RESUME")
         {
             var simulationCallId = await FindSimulationCallIdAsync(deviceId, selectedCallId, cancellationToken);
             if (simulationCallId is not null)
@@ -345,7 +349,9 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
                 {
                     "ANSWER" => "ESTABLISHED",
                     "REJECT" => "REJECTED",
-                    _ => "TERMINATED"
+                    "END" => "TERMINATED",
+                    "HOLD" => "HOLD",
+                    _ => "UNHOLD"
                 };
                 await PublishSimulationEventAsync(device, simulationCallId, simulatedEvent, cancellationToken);
                 if (simulatedEvent is "REJECTED" or "TERMINATED" &&
@@ -365,6 +371,8 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             "END" => (YealinkCommandType.End, device.EndCommand),
             "SPEAKER" => (YealinkCommandType.Speaker, device.SpeakerCommand),
             "OK" => (YealinkCommandType.Confirm, device.OkCommand),
+            "HOLD" => (YealinkCommandType.Hold, device.HoldCommand),
+            "UNHOLD" or "RESUME" => (YealinkCommandType.Resume, device.ResumeCommand),
             _ => (YealinkCommandType.Custom, commandType)
         };
         if (!string.IsNullOrWhiteSpace(overrideCommand)) value = overrideCommand;
@@ -531,7 +539,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             contact?.Name ?? call.DisplayedRemoteName ?? call.CallerIdRaw ?? "Número desconhecido", call.RemoteExtension ?? "-",
             call.LocalExtension ?? device?.LocalExtension ?? "-", call.Status.ToPortugueseLabel(),
             ToLocal(call.StartedAtUtc ?? call.CreatedAtUtc), call.Status == CallStatus.Ringing,
-            call.Status == CallStatus.Ringing, call.Status.CanEnd());
+            call.Status == CallStatus.Ringing, call.Status.CanEnd(), call.Status.CanHold(), call.Status.CanResume());
     }
 
     private static async Task<IReadOnlyList<CallListItem>> QueryCallItems(

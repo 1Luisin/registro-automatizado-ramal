@@ -318,6 +318,26 @@
                     <CheckBox Grid.Column="4" VerticalAlignment="Bottom" Margin="0,0,0,10"
                               IsChecked="{Binding IsEnabled}" Content="Telefone _ativo" />
                   </Grid>
+                  <Grid Margin="0,11,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource DeviceFieldLabelStyle}" Text="Pausar chamada" />
+                      <TextBox Text="{Binding HoldCommand}" ToolTip="Tecla Action URI para colocar a chamada em espera. Padrão do Yealink: F_HOLD." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Style="{StaticResource DeviceFieldLabelStyle}" Text="Despausar chamada" />
+                      <TextBox Text="{Binding ResumeCommand}" ToolTip="Tecla Action URI para retomar a chamada. Padrão do SIP-T23G: F1 (softkey Retomar)." />
+                    </StackPanel>
+                    <TextBlock Grid.Column="4" Style="{StaticResource MutedTextStyle}" FontSize="11"
+                               VerticalAlignment="Bottom" Margin="0,0,0,9" TextWrapping="Wrap"
+                               Text="Os valores podem variar por modelo e firmware do Yealink." />
+                  </Grid>
                 </StackPanel>
               </Border>
 

@@ -9,4 +9,10 @@ public static class CallStatusCapabilities
         CallStatus.Answered or
         CallStatus.InProgress or
         CallStatus.OnHold;
+
+    public static bool CanHold(this CallStatus status) => status is
+        CallStatus.Answered or
+        CallStatus.InProgress;
+
+    public static bool CanResume(this CallStatus status) => status == CallStatus.OnHold;
 }

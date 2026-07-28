@@ -45,6 +45,10 @@ public sealed class TelefoniaDbContext(DbContextOptions<TelefoniaDbContext> opti
         entity.Property(value => value.AnswerCommand).HasMaxLength(50).IsRequired();
         entity.Property(value => value.RejectCommand).HasMaxLength(50).IsRequired();
         entity.Property(value => value.EndCommand).HasMaxLength(50).IsRequired();
+        entity.Property(value => value.SpeakerCommand).HasMaxLength(50).IsRequired();
+        entity.Property(value => value.OkCommand).HasMaxLength(50).IsRequired();
+        entity.Property(value => value.HoldCommand).HasMaxLength(50).IsRequired();
+        entity.Property(value => value.ResumeCommand).HasMaxLength(50).IsRequired();
         entity.HasIndex(value => value.MacAddress).IsUnique();
         entity.HasIndex(value => value.AllowedSourceIp)
             .IsUnique()

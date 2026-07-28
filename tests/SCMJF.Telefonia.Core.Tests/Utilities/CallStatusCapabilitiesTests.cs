@@ -19,4 +19,33 @@ public sealed class CallStatusCapabilitiesTests
     [InlineData(CallStatus.Transferred)]
     public void CanEndReturnsFalseForNonControllableCalls(CallStatus status)
         => Assert.False(status.CanEnd());
+
+    [Theory]
+    [InlineData(CallStatus.Answered)]
+    [InlineData(CallStatus.InProgress)]
+    public void CanHoldReturnsTrueOnlyForConnectedCalls(CallStatus status)
+    {
+        Assert.True(status.CanHold());
+        Assert.False(status.CanResume());
+    }
+
+    [Theory]
+    [InlineData(CallStatus.Incomplete)]
+    [InlineData(CallStatus.Ringing)]
+    [InlineData(CallStatus.Dialing)]
+    [InlineData(CallStatus.OnHold)]
+    [InlineData(CallStatus.Finished)]
+    [InlineData(CallStatus.Missed)]
+    [InlineData(CallStatus.Rejected)]
+    public void CanHoldReturnsFalseForNonConnectedOrHeldCalls(CallStatus status)
+        => Assert.False(status.CanHold());
+
+    [Fact]
+    public void CanResumeReturnsTrueOnlyForHeldCall()
+    {
+        Assert.True(CallStatus.OnHold.CanResume());
+        Assert.False(CallStatus.Answered.CanResume());
+        Assert.False(CallStatus.InProgress.CanResume());
+        Assert.False(CallStatus.Finished.CanResume());
+    }
 }

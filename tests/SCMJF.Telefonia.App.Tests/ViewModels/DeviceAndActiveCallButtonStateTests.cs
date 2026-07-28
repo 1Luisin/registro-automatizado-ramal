@@ -25,7 +25,8 @@ public sealed class DeviceAndActiveCallButtonStateTests
             canAnswer: false,
             canReject: false,
             canEnd: true,
-            status: "Em conversa") with
+            status: "Em conversa",
+            canHold: true) with
         {
             Id = Guid.Parse("33333333-3333-3333-3333-333333333333")
         };
@@ -50,6 +51,8 @@ public sealed class DeviceAndActiveCallButtonStateTests
                 Assert.False(second.CanAnswer);
                 Assert.False(second.CanReject);
                 Assert.True(second.CanEnd);
+                Assert.True(second.CanHold);
+                Assert.False(second.CanResume);
             });
     }
 
@@ -69,5 +72,7 @@ public sealed class DeviceAndActiveCallButtonStateTests
         Assert.True(viewModel.SelectedDevice!.HasCredential);
         Assert.Equal("172.18.93.168", viewModel.IpAddress);
         Assert.Equal("OK", viewModel.OkCommand);
+        Assert.Equal("F_HOLD", viewModel.HoldCommand);
+        Assert.Equal("F1", viewModel.ResumeCommand);
     }
 }

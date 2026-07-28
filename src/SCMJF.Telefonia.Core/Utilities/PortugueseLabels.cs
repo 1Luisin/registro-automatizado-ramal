@@ -38,6 +38,8 @@ public static class PortugueseLabels
         YealinkCommandType.End => "Encerrar",
         YealinkCommandType.Speaker => "Viva-voz",
         YealinkCommandType.Confirm => "Confirmar",
+        YealinkCommandType.Hold => "Pausar",
+        YealinkCommandType.Resume => "Despausar",
         _ => "Personalizado"
     };
 }

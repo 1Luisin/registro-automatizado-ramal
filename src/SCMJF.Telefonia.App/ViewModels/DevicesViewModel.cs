@@ -22,6 +22,8 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
     [ObservableProperty] private string _endCommand = "CALLEND";
     [ObservableProperty] private string _speakerCommand = "SPEAKER";
     [ObservableProperty] private string _okCommand = "OK";
+    [ObservableProperty] private string _holdCommand = "F_HOLD";
+    [ObservableProperty] private string _resumeCommand = "F1";
     [ObservableProperty] private bool _isEnabled = true;
     [ObservableProperty] private bool _includeTokenInUrls;
 
@@ -59,6 +61,8 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
         EndCommand = "CALLEND";
         SpeakerCommand = "SPEAKER";
         OkCommand = "OK";
+        HoldCommand = "F_HOLD";
+        ResumeCommand = "F1";
         IsEnabled = true;
         StatusMessage = "Preencha os dados do novo telefone.";
     }
@@ -70,7 +74,8 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
         var saved = await facade.SaveDeviceAsync(new DeviceEditModel(
             SelectedDevice?.Id, Name.Trim(), NormalizeMac(MacAddress), IpAddress.Trim(), LocalExtension.Trim(),
             Model?.Trim(), Firmware?.Trim(), AllowedSourceIp.Trim(), AnswerCommand.Trim(), RejectCommand.Trim(),
-            EndCommand.Trim(), SpeakerCommand.Trim(), OkCommand.Trim(), IsEnabled));
+            EndCommand.Trim(), SpeakerCommand.Trim(), OkCommand.Trim(), HoldCommand.Trim(), ResumeCommand.Trim(),
+            IsEnabled));
         StatusMessage = "Telefone salvo com sucesso.";
         await LoadAsync(saved.Id);
     });
@@ -187,6 +192,8 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
         EndCommand = value.EndCommand;
         SpeakerCommand = value.SpeakerCommand;
         OkCommand = value.OkCommand;
+        HoldCommand = value.HoldCommand;
+        ResumeCommand = value.ResumeCommand;
         IsEnabled = value.IsEnabled;
     }
 
@@ -216,6 +223,26 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
         if (!System.Net.IPAddress.TryParse(IpAddress, out _) || !System.Net.IPAddress.TryParse(AllowedSourceIp, out _))
         {
             throw new InvalidOperationException("Informe endereços IP válidos.");
+        }
+
+        var commands = new[]
+        {
+            AnswerCommand,
+            RejectCommand,
+            EndCommand,
+            SpeakerCommand,
+            OkCommand,
+            HoldCommand,
+            ResumeCommand
+        };
+        if (commands.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new InvalidOperationException("Todos os comandos Action URI devem ser informados.");
+        }
+
+        if (commands.Any(command => command.Trim().Length > 50))
+        {
+            throw new InvalidOperationException("Os comandos Action URI devem ter no máximo 50 caracteres.");
         }
     }
 

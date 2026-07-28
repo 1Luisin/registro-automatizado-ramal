@@ -53,7 +53,9 @@ public sealed record ActiveCallItem(
     DateTime StartedLocal,
     bool CanAnswer,
     bool CanReject,
-    bool CanEnd);
+    bool CanEnd,
+    bool CanHold,
+    bool CanResume);
 
 public sealed record DeviceItem(
     Guid Id,
@@ -73,7 +75,9 @@ public sealed record DeviceItem(
     string RejectCommand,
     string EndCommand,
     string SpeakerCommand,
-    string OkCommand);
+    string OkCommand,
+    string HoldCommand,
+    string ResumeCommand);
 
 public sealed record DeviceEditModel(
     Guid? Id,
@@ -89,6 +93,8 @@ public sealed record DeviceEditModel(
     string EndCommand,
     string SpeakerCommand,
     string OkCommand,
+    string HoldCommand,
+    string ResumeCommand,
     bool IsEnabled);
 
 public sealed record ContactItem(
