@@ -33,6 +33,9 @@ public static class InfrastructureServiceCollectionExtensions
             options.UseSqlite(connectionString, sqlite => sqlite.MigrationsAssembly(typeof(TelefoniaDbContext).Assembly.FullName)));
 
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<TelephonyDataChangeHub>();
+        services.AddSingleton<ITelephonyDataChangePublisher>(provider => provider.GetRequiredService<TelephonyDataChangeHub>());
+        services.AddSingleton<ITelephonyDataChangeSource>(provider => provider.GetRequiredService<TelephonyDataChangeHub>());
         services.AddSingleton<IDeviceRepository, DeviceRepository>();
         services.AddSingleton<IRawEventRepository, RawEventRepository>();
         services.AddSingleton<ICallRepository, CallRepository>();

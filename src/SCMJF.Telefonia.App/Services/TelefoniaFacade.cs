@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -36,7 +37,17 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TelefoniaFacade> _logger;
     private readonly CallOccurrenceEventSelector _occurrenceEventSelector = new();
+    private readonly Channel<CallNotification> _notificationChannel = Channel.CreateUnbounded<CallNotification>(
+        new UnboundedChannelOptions
+        {
+            SingleReader = true,
+            SingleWriter = false,
+            AllowSynchronousContinuations = false
+        });
+    private readonly CancellationTokenSource _notificationCancellation = new();
+    private readonly Task _notificationPump;
     private string? _simulationCallId;
+    private int _disposed;
 
     public TelefoniaFacade(
         IDbContextFactory<TelefoniaDbContext> dbFactory,
@@ -69,6 +80,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         notifications.NotificationPublished += OnNotificationPublished;
+        _notificationPump = ProcessNotificationsAsync(_notificationCancellation.Token);
     }
 
     public event EventHandler<ActiveCallItem>? IncomingCall;
@@ -85,18 +97,23 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         var onlineCutoff = now.AddMinutes(-5);
         var online = await db.Devices.AsNoTracking().CountAsync(
             device => device.IsEnabled && device.LastSeenUtc >= onlineCutoff, cancellationToken);
-        var active = await db.Calls.AsNoTracking().CountAsync(call => activeStatuses.Contains(call.Status), cancellationToken);
-        var incoming = await db.Calls.AsNoTracking().CountAsync(
+        var realCalls = db.Calls.AsNoTracking()
+            .Where(call => !call.CallId.StartsWith(SimulationCallIds.Prefix));
+        var active = await realCalls.CountAsync(call => activeStatuses.Contains(call.Status), cancellationToken);
+        var incoming = await realCalls.CountAsync(
             call => call.StartedAtUtc >= todayUtc && call.Direction == CallDirection.Incoming, cancellationToken);
-        var outgoing = await db.Calls.AsNoTracking().CountAsync(
+        var outgoing = await realCalls.CountAsync(
             call => call.StartedAtUtc >= todayUtc && call.Direction == CallDirection.Outgoing, cancellationToken);
-        var missed = await db.Calls.AsNoTracking().CountAsync(
+        var missed = await realCalls.CountAsync(
             call => call.StartedAtUtc >= todayUtc && call.Status == CallStatus.Missed, cancellationToken);
-        var answeredRings = await db.Calls.AsNoTracking()
+        var answeredRings = await realCalls
             .Where(call => call.StartedAtUtc >= todayUtc && call.EstablishedAtUtc != null && call.Direction == CallDirection.Incoming)
             .Select(call => call.RingDurationSeconds)
             .ToListAsync(cancellationToken);
-        var recent = await QueryCallItems(db, db.Calls.AsNoTracking().OrderByDescending(call => call.StartedAtUtc).Take(12), cancellationToken);
+        var recent = await QueryCallItems(
+            db,
+            realCalls.OrderByDescending(call => call.StartedAtUtc).Take(12),
+            cancellationToken);
 
         return new DashboardSnapshot(
             _listenerControl.IsRunning,
@@ -476,7 +493,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         return await db.Calls.AsNoTracking()
             .Where(call => call.Id == callId &&
                            call.DeviceId == deviceId &&
-                           call.CallId.StartsWith("SIM-"))
+                           call.CallId.StartsWith(SimulationCallIds.Prefix))
             .Select(call => call.CallId)
             .SingleOrDefaultAsync(cancellationToken);
     }
@@ -488,7 +505,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
         return await db.Calls.AsNoTracking()
             .Where(call => call.DeviceId == deviceId &&
-                           call.CallId.StartsWith("SIM-") &&
+                           call.CallId.StartsWith(SimulationCallIds.Prefix) &&
                            ActiveStatuses.Contains(call.Status))
             .OrderByDescending(call => call.LastEventAtUtc ?? call.CreatedAtUtc)
             .Select(call => call.CallId)
@@ -496,7 +513,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     }
 
     private string CreateSimulationCallId()
-        => $"SIM-{_timeProvider.GetUtcNow():yyyyMMddHHmmssfff}-{Guid.NewGuid():N}";
+        => $"{SimulationCallIds.Prefix}{_timeProvider.GetUtcNow():yyyyMMddHHmmssfff}-{Guid.NewGuid():N}";
 
     public async Task<IReadOnlyDictionary<string, string>> GenerateYealinkUrlsAsync(Guid deviceId, bool includeToken, CancellationToken cancellationToken = default)
     {
@@ -510,23 +527,46 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         return generator.GenerateAll(includeToken).ToDictionary(pair => TelephonyEventParser.ToActionUrlName(pair.Key), pair => pair.Value);
     }
 
-    private async void OnNotificationPublished(object? sender, CallNotification notification)
+    private void OnNotificationPublished(object? sender, CallNotification notification)
+    {
+        if (Volatile.Read(ref _disposed) == 0 && !_notificationChannel.Writer.TryWrite(notification))
+        {
+            _logger.LogWarning("A atualização visual da chamada não pôde ser enfileirada.");
+        }
+    }
+
+    private async Task ProcessNotificationsAsync(CancellationToken cancellationToken)
     {
         try
         {
-            if (notification.Kind == CallNotificationKind.Ended)
+            await foreach (var notification in _notificationChannel.Reader.ReadAllAsync(cancellationToken))
             {
-                CallEnded?.Invoke(this, notification.Call.Id);
-                return;
-            }
+                try
+                {
+                    if (notification.Kind == CallNotificationKind.Ended)
+                    {
+                        CallEnded?.Invoke(this, notification.Call.Id);
+                        continue;
+                    }
 
-            var item = await MapActiveAsync(notification.Call, CancellationToken.None);
-            if (notification.Kind == CallNotificationKind.Incoming) IncomingCall?.Invoke(this, item);
-            else ActiveCallChanged?.Invoke(this, item);
+                    var item = await MapActiveAsync(notification.Call, cancellationToken);
+                    if (notification.Kind == CallNotificationKind.Incoming) IncomingCall?.Invoke(this, item);
+                    else ActiveCallChanged?.Invoke(this, item);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogWarning(
+                        "Não foi possível publicar atualização visual da chamada: {ExceptionType}",
+                        exception.GetType().Name);
+                }
+            }
         }
-        catch (Exception exception)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _logger.LogWarning("Não foi possível publicar atualização visual da chamada: {ExceptionType}", exception.GetType().Name);
         }
     }
 
@@ -539,7 +579,8 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             contact?.Name ?? call.DisplayedRemoteName ?? call.CallerIdRaw ?? "Número desconhecido", call.RemoteExtension ?? "-",
             call.LocalExtension ?? device?.LocalExtension ?? "-", call.Status.ToPortugueseLabel(),
             ToLocal(call.StartedAtUtc ?? call.CreatedAtUtc), call.Status == CallStatus.Ringing,
-            call.Status == CallStatus.Ringing, call.Status.CanEnd(), call.Status.CanHold(), call.Status.CanResume());
+            call.Status == CallStatus.Ringing, call.Status.CanEnd(), call.Status.CanHold(), call.Status.CanResume(),
+            call.Direction);
     }
 
     private static async Task<IReadOnlyList<CallListItem>> QueryCallItems(
@@ -613,5 +654,27 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     private static readonly CallStatus[] ActiveStatuses =
         [CallStatus.Ringing, CallStatus.Dialing, CallStatus.Answered, CallStatus.InProgress, CallStatus.OnHold];
 
-    public void Dispose() => _notifications.NotificationPublished -= OnNotificationPublished;
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        _notifications.NotificationPublished -= OnNotificationPublished;
+        _notificationChannel.Writer.TryComplete();
+        _notificationCancellation.Cancel();
+        try
+        {
+            _notificationPump.Wait(TimeSpan.FromSeconds(1));
+        }
+        catch (AggregateException exception) when (
+            exception.InnerExceptions.All(inner => inner is OperationCanceledException))
+        {
+        }
+        finally
+        {
+            _notificationCancellation.Dispose();
+        }
+    }
 }

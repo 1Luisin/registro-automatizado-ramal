@@ -46,6 +46,42 @@ public sealed class PersistentTelephonyEventProcessorTests
     }
 
     [Fact]
+    public async Task AnswerNewIncomingAsFirstEventCreatesConnectedIncomingCallAndPublishesIncomingNotification()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var temporary = new TemporaryApplicationDirectory();
+        var factory = await TestDatabase.CreateAsync(temporary.Paths);
+        var deviceRepository = new DeviceRepository(factory);
+        var callRepository = new CallRepository(factory);
+        var device = TestDevices.Create("805E0C22913E", "172.18.93.168");
+        await deviceRepository.AddAsync(device, cancellationToken);
+        using var settings = new JsonSettingsStore(temporary.Paths);
+        await settings.SaveAsync(new TelefoniaSettings { CorrelationWindowHours = 12 }, cancellationToken);
+        var publisher = new RecordingNotificationPublisher();
+        var processor = new PersistentTelephonyEventProcessor(
+            deviceRepository,
+            callRepository,
+            publisher,
+            settings,
+            TimeProvider.System,
+            NullLogger<PersistentTelephonyEventProcessor>.Instance);
+        var answeredAt = new DateTimeOffset(2026, 7, 28, 18, 0, 0, TimeSpan.Zero);
+
+        var result = await processor.ProcessAsync(
+            CreateRawEvent(device, "ANSWER_NEW_INCOMING", "physical-pickup", "2197", answeredAt),
+            cancellationToken);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.NotNull(result.Call);
+        Assert.Equal(CallDirection.Incoming, result.Call.Direction);
+        Assert.Equal(CallStatus.InProgress, result.Call.Status);
+        Assert.Equal(answeredAt, result.Call.EstablishedAtUtc);
+        var notification = Assert.Single(publisher.Notifications);
+        Assert.Equal(CallNotificationKind.Incoming, notification.Kind);
+        Assert.Equal(result.Call.Id, notification.Call.Id);
+    }
+
+    [Fact]
     public async Task ProcessAsyncSameCallIdFromTwoDevicesCreatesTwoIndependentCalls()
     {
         using var temporary = new TemporaryApplicationDirectory();
@@ -162,6 +198,75 @@ public sealed class PersistentTelephonyEventProcessorTests
         Assert.Empty(await callRepository.FindByCorrelationAsync(victim.Id, "forged-call"));
     }
 
+    [Fact]
+    public async Task SimulationPersistsCallWithoutUpdatingDeviceTelemetryOrLastSeen()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var temporary = new TemporaryApplicationDirectory();
+        var factory = await TestDatabase.CreateAsync(temporary.Paths);
+        var deviceRepository = new DeviceRepository(factory);
+        var callRepository = new CallRepository(factory);
+        var device = TestDevices.Create("805E0C22913E", "172.18.93.168");
+        var baselineSeen = new DateTimeOffset(2026, 7, 20, 12, 0, 0, TimeSpan.Zero);
+        var baselineUpdated = new DateTimeOffset(2026, 7, 20, 12, 1, 0, TimeSpan.Zero);
+        device.LastSeenUtc = baselineSeen;
+        device.UpdatedAtUtc = baselineUpdated;
+        await deviceRepository.AddAsync(device, cancellationToken);
+        using var settings = new JsonSettingsStore(temporary.Paths);
+        await settings.SaveAsync(new TelefoniaSettings { CorrelationWindowHours = 12 }, cancellationToken);
+        var processor = new PersistentTelephonyEventProcessor(
+            deviceRepository,
+            callRepository,
+            new RecordingNotificationPublisher(),
+            settings,
+            TimeProvider.System,
+            NullLogger<PersistentTelephonyEventProcessor>.Instance);
+        var simulationTime = baselineSeen.AddDays(1);
+
+        var simulated = await processor.ProcessAsync(CreateRawEvent(
+            device,
+            "INCOMING",
+            "SIM-telemetry-isolation",
+            "2197",
+            simulationTime,
+            model: "SIMULATED-MODEL",
+            firmware: "SIMULATED-FIRMWARE",
+            localExtension: "SIM-9999"), cancellationToken);
+
+        Assert.True(simulated.Succeeded, simulated.Error);
+        Assert.NotNull(simulated.Call);
+        Assert.Single(await callRepository.FindByCorrelationAsync(
+            device.Id,
+            "SIM-telemetry-isolation",
+            cancellationToken));
+        var afterSimulation = await deviceRepository.GetByIdAsync(device.Id, cancellationToken);
+        Assert.NotNull(afterSimulation);
+        Assert.Equal(baselineSeen, afterSimulation.LastSeenUtc);
+        Assert.Equal(baselineUpdated, afterSimulation.UpdatedAtUtc);
+        Assert.Equal("SIP-T23G", afterSimulation.Model);
+        Assert.Equal("44.84.200.8", afterSimulation.Firmware);
+        Assert.Equal("STJF-2199", afterSimulation.LocalExtension);
+
+        var realTime = simulationTime.AddMinutes(1);
+        var real = await processor.ProcessAsync(CreateRawEvent(
+            device,
+            "INCOMING",
+            "real-telemetry-update",
+            "2197",
+            realTime,
+            model: "REAL-MODEL",
+            firmware: "REAL-FIRMWARE",
+            localExtension: "STJF-2200"), cancellationToken);
+
+        Assert.True(real.Succeeded, real.Error);
+        var afterRealEvent = await deviceRepository.GetByIdAsync(device.Id, cancellationToken);
+        Assert.NotNull(afterRealEvent);
+        Assert.Equal(realTime, afterRealEvent.LastSeenUtc);
+        Assert.Equal("REAL-MODEL", afterRealEvent.Model);
+        Assert.Equal("REAL-FIRMWARE", afterRealEvent.Firmware);
+        Assert.Equal("STJF-2200", afterRealEvent.LocalExtension);
+    }
+
     private static RawEvent CreateRawIncoming(
         Device device,
         string callId,
@@ -176,7 +281,10 @@ public sealed class PersistentTelephonyEventProcessorTests
         string remoteExtension,
         DateTimeOffset receivedAt,
         string? phoneIp = null,
-        string? remoteIp = null) => new()
+        string? remoteIp = null,
+        string? model = null,
+        string? firmware = null,
+        string? localExtension = null) => new()
         {
             Id = Guid.NewGuid(),
             DeviceId = device.Id,
@@ -190,8 +298,10 @@ public sealed class PersistentTelephonyEventProcessorTests
                 ["evento"] = [eventName],
                 ["mac"] = [device.MacAddress],
                 ["ip_tel"] = [phoneIp ?? device.IpAddress],
-                ["ramal_local"] = [device.LocalExtension],
-                ["local"] = [$"sip:{device.LocalExtension}@172.18.80.1"],
+                ["modelo"] = [model ?? device.Model ?? string.Empty],
+                ["firmware"] = [firmware ?? device.Firmware ?? string.Empty],
+                ["ramal_local"] = [localExtension ?? device.LocalExtension],
+                ["local"] = [$"sip:{localExtension ?? device.LocalExtension}@172.18.80.1"],
                 ["remote"] = [$"sip:{remoteExtension}@172.18.80.1"],
                 ["nome_remoto"] = ["Arthur"],
                 ["call_id"] = [callId]

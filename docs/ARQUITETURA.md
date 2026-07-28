@@ -128,6 +128,10 @@ Estados de domínio são apresentados com rótulos em português. As principais 
 
 Eventos de dispositivo atualizam presença/registro, mas não criam ligação. Uma transição sem contexto suficiente deixa o registro **Incompleto** em vez de inventar dados.
 
+### Isolamento das simulações
+
+As ligações criadas pela simulação do **Diagnóstico** usam identificação própria. Elas continuam persistidas e visíveis no diagnóstico para inspeção do pipeline, mas não entram nos indicadores nem na lista de últimas ligações do Dashboard. Eventos simulados também não atualizam `LastSeen` ou o estado online dos telefones cadastrados.
+
 ## Tempo
 
 Instantes são persistidos em UTC. A interface converte para o fuso local do Windows, esperado como `America/Sao_Paulo` (identificador equivalente no Windows), sem alterar o valor original.
@@ -164,7 +168,9 @@ O `CommandAudit` guarda tipo, comando, duração, código HTTP e resultado sanit
 
 Workers não acessam objetos WPF diretamente. Atualizações são publicadas por contratos de notificação e aplicadas no `Dispatcher` da interface. Consultas são assíncronas, canceláveis e paginadas/virtualizadas para que histórico e diagnóstico não bloqueiem a thread visual.
 
-O pop-up é uma janela WPF independente, empilhada por área útil do monitor e escala DPI. O encerramento de uma ligação fecha seu pop-up; falhas de comando mantêm a janela aberta com uma ação explícita de nova tentativa.
+Depois de uma gravação bem-sucedida, os repositórios publicam quais áreas de dados mudaram. O módulo visível atualiza somente quando a mudança lhe interessa, com uma consulta periódica curta como fallback para eventos perdidos. As coleções são sincronizadas incrementalmente e a atualização automática preserva campos ainda não salvos nos formulários de telefones e contatos.
+
+O pop-up é uma janela WPF independente, empilhada por área útil do monitor e escala DPI. Além do evento inicial de chamada recebida, o evento específico de nova chamada atendida também abre o pop-up já conectado; isso cobre o atendimento diretamente no Yealink físico sem confundir ligações efetuadas. O telefone precisa enviar a Action URL `ANSWER_NEW_INCOMING` com o identificador da ligação. O encerramento de uma ligação fecha sua janela; falhas de comando a mantêm aberta com uma ação explícita de nova tentativa.
 
 ## Configuração
 

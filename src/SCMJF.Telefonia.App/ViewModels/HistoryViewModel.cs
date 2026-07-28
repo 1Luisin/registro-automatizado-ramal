@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.Views;
+using SCMJF.Telefonia.Core.Enums;
 
 namespace SCMJF.Telefonia.App.ViewModels;
 
@@ -29,6 +30,9 @@ public partial class HistoryViewModel(ITelefoniaFacade facade) : OperationPageVi
     [ObservableProperty] private CallListItem? _selectedCall;
 
     public override string Title => "Histórico";
+    public override TelephonyDataArea LiveRefreshAreas =>
+        TelephonyDataArea.Calls | TelephonyDataArea.Devices | TelephonyDataArea.Contacts;
+    public override TimeSpan? LiveRefreshInterval => TimeSpan.FromSeconds(10);
     public ObservableCollection<CallListItem> Calls { get; } = [];
     public ObservableCollection<DeviceItem> Devices { get; } = [];
     public IReadOnlyList<string> Directions { get; } = ["Todas", "Recebida", "Efetuada", "Desconhecida"];
@@ -40,23 +44,22 @@ public partial class HistoryViewModel(ITelefoniaFacade facade) : OperationPageVi
     {
         await RunBusyAsync(async () =>
         {
-            if (Devices.Count == 0)
-            {
-                foreach (var device in await facade.GetDevicesAsync(cancellationToken))
-                {
-                    Devices.Add(device);
-                }
-            }
+            var selectedDeviceId = SelectedDevice?.Id;
+            var devices = await facade.GetDevicesAsync(cancellationToken);
+            ObservableCollectionSynchronizer.SynchronizeByKey(Devices, devices, device => device.Id);
+            SelectedDevice = selectedDeviceId is { } deviceId
+                ? Devices.FirstOrDefault(device => device.Id == deviceId)
+                : null;
 
             _searchCancellation?.Cancel();
             _searchCancellation?.Dispose();
             _searchCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var result = await facade.SearchCallsAsync(CreateFilter(), _searchCancellation.Token);
-            Calls.Clear();
-            foreach (var call in result.Items)
-            {
-                Calls.Add(call);
-            }
+            var selectedCallId = SelectedCall?.Id;
+            ObservableCollectionSynchronizer.SynchronizeByKey(Calls, result.Items, call => call.Id);
+            SelectedCall = selectedCallId is { } callId
+                ? Calls.FirstOrDefault(call => call.Id == callId)
+                : null;
 
             TotalCount = result.TotalCount;
             OnPropertyChanged(nameof(TotalPages));

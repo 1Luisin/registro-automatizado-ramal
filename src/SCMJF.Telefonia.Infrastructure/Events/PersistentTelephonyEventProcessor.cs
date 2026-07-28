@@ -7,6 +7,7 @@ using SCMJF.Telefonia.Core.Enums;
 using SCMJF.Telefonia.Core.Models;
 using SCMJF.Telefonia.Core.Parsing;
 using SCMJF.Telefonia.Core.Services;
+using SCMJF.Telefonia.Core.Utilities;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 using SCMJF.Telefonia.Infrastructure.Security;
 
@@ -38,7 +39,10 @@ public sealed class PersistentTelephonyEventProcessor(
                 return new CallProcessingResult(false, null, "Nenhum telefone cadastrado corresponde ao evento recebido.");
             }
 
-            await UpdateDeviceAsync(device, parsed, cancellationToken).ConfigureAwait(false);
+            if (!SimulationCallIds.IsSimulation(parsed.CallId))
+            {
+                await UpdateDeviceAsync(device, parsed, cancellationToken).ConfigureAwait(false);
+            }
             if (!parsed.IsCallEvent)
             {
                 return new CallProcessingResult(true, null);
@@ -162,7 +166,7 @@ public sealed class PersistentTelephonyEventProcessor(
             CallStatus.Transferred;
         var kind = terminal
             ? CallNotificationKind.Ended
-            : parsed.EventType == TelephonyEventType.Incoming
+            : parsed.EventType is TelephonyEventType.Incoming or TelephonyEventType.AnswerNewIncoming
                 ? CallNotificationKind.Incoming
                 : CallNotificationKind.Updated;
         return publisher.PublishAsync(new CallNotification(kind, call), cancellationToken);

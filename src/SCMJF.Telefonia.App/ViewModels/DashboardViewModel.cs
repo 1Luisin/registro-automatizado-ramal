@@ -5,6 +5,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SCMJF.Telefonia.App.Services;
+using SCMJF.Telefonia.Core.Enums;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 
 namespace SCMJF.Telefonia.App.ViewModels;
@@ -24,6 +25,9 @@ public partial class DashboardViewModel(
     [ObservableProperty] private string _averageAnswerTime = "00:00:00";
 
     public override string Title => "Dashboard";
+    public override TelephonyDataArea LiveRefreshAreas =>
+        TelephonyDataArea.Calls | TelephonyDataArea.Devices | TelephonyDataArea.Contacts;
+    public override TimeSpan? LiveRefreshInterval => TimeSpan.FromSeconds(5);
     public ObservableCollection<CallListItem> RecentCalls { get; } = [];
 
     public override Task RefreshAsync(CancellationToken cancellationToken = default) => RunBusyAsync(async () =>
@@ -37,11 +41,7 @@ public partial class DashboardViewModel(
         OutgoingToday = snapshot.OutgoingToday;
         MissedToday = snapshot.MissedToday;
         AverageAnswerTime = DurationDisplay.Format(snapshot.AverageAnswerTime);
-        RecentCalls.Clear();
-        foreach (var call in snapshot.RecentCalls)
-        {
-            RecentCalls.Add(call);
-        }
+        ObservableCollectionSynchronizer.SynchronizeByKey(RecentCalls, snapshot.RecentCalls, call => call.Id);
     });
 
     [RelayCommand]

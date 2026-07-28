@@ -7,6 +7,7 @@ using SCMJF.Telefonia.Core.Abstractions;
 using SCMJF.Telefonia.Core.Entities;
 using SCMJF.Telefonia.Core.Enums;
 using SCMJF.Telefonia.Core.Models;
+using SCMJF.Telefonia.Core.Utilities;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 using SCMJF.Telefonia.Infrastructure.Data;
 using SCMJF.Telefonia.Infrastructure.Events;
@@ -76,6 +77,65 @@ public sealed class TelefoniaFacadeIntegrationTests
         Assert.True(item.CanEnd);
         Assert.False(item.CanAnswer);
         Assert.False(item.CanReject);
+    }
+
+    [Fact]
+    public async Task DashboardExcludesSimulationsFromEveryCallMetricAndFiltersThemBeforeRecentLimit()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var now = new DateTimeOffset(2026, 7, 24, 15, 0, 0, TimeSpan.Zero);
+        var realIncoming = await fixture.SeedCallAsync(
+            "real-incoming",
+            1,
+            CallStatus.Finished,
+            now.AddMinutes(-40),
+            now.AddMinutes(-35),
+            CallDirection.Incoming,
+            now.AddMinutes(-39),
+            12);
+        var realOutgoing = await fixture.SeedCallAsync(
+            "real-outgoing",
+            1,
+            CallStatus.Finished,
+            now.AddMinutes(-30),
+            now.AddMinutes(-25),
+            CallDirection.Outgoing);
+        var realMissed = await fixture.SeedCallAsync(
+            "real-missed",
+            1,
+            CallStatus.Missed,
+            now.AddMinutes(-20),
+            now.AddMinutes(-19));
+        var realActive = await fixture.SeedCallAsync(
+            "real-active",
+            1,
+            CallStatus.InProgress,
+            now.AddMinutes(-10),
+            direction: CallDirection.Outgoing);
+
+        for (var index = 0; index < 13; index++)
+        {
+            await fixture.SeedCallAsync(
+                $"{SimulationCallIds.Prefix}dashboard-{index}",
+                1,
+                index % 2 == 0 ? CallStatus.InProgress : CallStatus.Missed,
+                now.AddMinutes(index + 1),
+                direction: index % 2 == 0 ? CallDirection.Incoming : CallDirection.Outgoing,
+                establishedAt: now.AddMinutes(index + 1).AddSeconds(1),
+                ringDurationSeconds: 999);
+        }
+
+        var dashboard = await fixture.Facade.GetDashboardAsync(cancellationToken);
+
+        Assert.Equal(1, dashboard.ActiveCalls);
+        Assert.Equal(2, dashboard.IncomingToday);
+        Assert.Equal(2, dashboard.OutgoingToday);
+        Assert.Equal(1, dashboard.MissedToday);
+        Assert.Equal(TimeSpan.FromSeconds(12), dashboard.AverageAnswerTime);
+        Assert.Equal(
+            [realActive.Id, realMissed.Id, realOutgoing.Id, realIncoming.Id],
+            dashboard.RecentCalls.Select(call => call.Id));
     }
 
     [Theory]
@@ -186,6 +246,56 @@ public sealed class TelefoniaFacadeIntegrationTests
     }
 
     [Fact]
+    public async Task VisualNotificationsArePublishedInCallOrder()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var startedAt = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var persisted = await fixture.SeedCallAsync("ordered-call", 1, CallStatus.Ringing, startedAt);
+        var observed = new List<string>();
+        var completed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.Facade.IncomingCall += (_, _) => observed.Add("incoming");
+        fixture.Facade.ActiveCallChanged += (_, _) => observed.Add("changed");
+        fixture.Facade.CallEnded += (_, _) =>
+        {
+            observed.Add("ended");
+            completed.TrySetResult(true);
+        };
+
+        await fixture.Notifications.PublishAsync(new CallNotification(
+            CallNotificationKind.Incoming,
+            Snapshot(persisted, CallStatus.Ringing)));
+        await fixture.Notifications.PublishAsync(new CallNotification(
+            CallNotificationKind.Updated,
+            Snapshot(persisted, CallStatus.InProgress)));
+        await fixture.Notifications.PublishAsync(new CallNotification(
+            CallNotificationKind.Ended,
+            Snapshot(persisted, CallStatus.Finished)));
+
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+        Assert.Equal(["incoming", "changed", "ended"], observed);
+
+        static Call Snapshot(Call source, CallStatus status) => new()
+        {
+            Id = source.Id,
+            DeviceId = source.DeviceId,
+            CallId = source.CallId,
+            CorrelationOccurrence = source.CorrelationOccurrence,
+            Direction = source.Direction,
+            Status = status,
+            LocalExtension = source.LocalExtension,
+            RemoteExtension = source.RemoteExtension,
+            StartedAtUtc = source.StartedAtUtc,
+            EstablishedAtUtc = status == CallStatus.Ringing ? null : source.StartedAtUtc,
+            LastEventAtUtc = source.LastEventAtUtc,
+            TerminatedAtUtc = status == CallStatus.Finished ? source.LastEventAtUtc : null,
+            CreatedAtUtc = source.CreatedAtUtc,
+            UpdatedAtUtc = source.UpdatedAtUtc
+        };
+    }
+
+    [Fact]
     public async Task RecentCommandAuditsOmitCommandValueAndSanitizeErrors()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -213,7 +323,8 @@ public sealed class TelefoniaFacadeIntegrationTests
             Device device,
             RecordingCommandService commandService,
             RecordingEventStore eventStore,
-            RecordingEventChannel eventChannel)
+            RecordingEventChannel eventChannel,
+            CallNotificationHub notifications)
         {
             _connection = connection;
             _factory = factory;
@@ -222,6 +333,7 @@ public sealed class TelefoniaFacadeIntegrationTests
             CommandService = commandService;
             EventStore = eventStore;
             EventChannel = eventChannel;
+            Notifications = notifications;
         }
 
         public TelefoniaFacade Facade { get; }
@@ -229,6 +341,7 @@ public sealed class TelefoniaFacadeIntegrationTests
         public RecordingCommandService CommandService { get; }
         public RecordingEventStore EventStore { get; }
         public RecordingEventChannel EventChannel { get; }
+        public CallNotificationHub Notifications { get; }
 
         public static async Task<FacadeFixture> CreateAsync()
         {
@@ -286,7 +399,7 @@ public sealed class TelefoniaFacadeIntegrationTests
                 notifications,
                 listener,
                 listenerConfiguration,
-                TimeProvider.System,
+                new FixedTimeProvider(new DateTimeOffset(2026, 7, 24, 15, 0, 0, TimeSpan.Zero)),
                 NullLogger<TelefoniaFacade>.Instance);
             return new FacadeFixture(
                 connection,
@@ -295,7 +408,8 @@ public sealed class TelefoniaFacadeIntegrationTests
                 device,
                 commandService,
                 eventStore,
-                eventChannel);
+                eventChannel,
+                notifications);
         }
 
         public async Task<Call> SeedCallAsync(
@@ -304,7 +418,9 @@ public sealed class TelefoniaFacadeIntegrationTests
             CallStatus status,
             DateTimeOffset startedAt,
             DateTimeOffset? terminatedAt = null,
-            CallDirection direction = CallDirection.Incoming)
+            CallDirection direction = CallDirection.Incoming,
+            DateTimeOffset? establishedAt = null,
+            long ringDurationSeconds = 0)
         {
             var call = new Call
             {
@@ -317,8 +433,10 @@ public sealed class TelefoniaFacadeIntegrationTests
                 LocalExtension = Device.LocalExtension,
                 RemoteExtension = "2197",
                 StartedAtUtc = startedAt,
+                EstablishedAtUtc = establishedAt,
                 LastEventAtUtc = terminatedAt ?? startedAt,
                 TerminatedAtUtc = terminatedAt,
+                RingDurationSeconds = ringDurationSeconds,
                 CreatedAtUtc = startedAt,
                 UpdatedAtUtc = terminatedAt ?? startedAt
             };
@@ -453,6 +571,11 @@ public sealed class TelefoniaFacadeIntegrationTests
                 "Comando enviado.",
                 TimeSpan.FromMilliseconds(10)));
         }
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 
     private sealed class RecordingEventStore : IIncomingEventStore

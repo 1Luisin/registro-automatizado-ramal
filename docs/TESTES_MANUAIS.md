@@ -336,6 +336,33 @@ Critério: o aplicativo funciona sem instalar o runtime; executável e instalado
 
 Critério: nenhuma função básica depende da internet; a interface continua responsiva; consultas canceladas não sobrescrevem resultados mais novos; não há crescimento contínuo de recursos.
 
+### 18.1 Isolamento das simulações
+
+1. Anote os indicadores, as últimas ligações e o total de telefones online no Dashboard.
+2. Execute no **Diagnóstico** uma sequência completa de simulação.
+3. Confirme que os eventos e a ligação simulados continuam visíveis no Diagnóstico.
+4. Volte ao Dashboard sem usar o botão de recarregar.
+
+Critério: a simulação não altera recebidas, efetuadas, perdidas, tempo médio, ligações em andamento, últimas ligações ou presença online do Dashboard.
+
+### 18.2 Atualização automática dos módulos
+
+1. Mantenha aberto cada módulo que exibe dados operacionais e gere, em outra origem, uma alteração relevante: evento de chamada, dispositivo, contato ou auditoria de comando.
+2. Confirme que a tela visível recebe a alteração sem navegação e sem atualização manual.
+3. Inicie a edição de um telefone ou contato, altere um campo sem salvar e provoque outra atualização do mesmo cadastro.
+4. Aguarde também o intervalo periódico de fallback.
+
+Critério: listas e indicadores visíveis se atualizam automaticamente; rajadas são consolidadas sem travar a interface; texto ainda não salvo em formulário não é sobrescrito.
+
+### 18.3 Atendimento no telefone físico
+
+1. Confirme no Yealink que a Action URL `ANSWER_NEW_INCOMING` aponta para o receptor e inclui o `call_id`.
+2. Ligue de outro ramal e atenda usando somente o botão do telefone, sem clicar no aplicativo.
+3. Confirme que o evento de atendimento/estabelecimento abre o pop-up já no estado em andamento, com dados e controles da chamada.
+4. Encerre no telefone e confirme que o pop-up fecha.
+
+Critério: o atendimento físico de uma chamada recebida abre um único pop-up já conectado. Uma chamada efetuada não abre esse pop-up.
+
 ## 19. Registro de aceite
 
 | Grupo | Aprovado | Evidência/observação |

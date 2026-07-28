@@ -7,7 +7,9 @@ using SCMJF.Telefonia.Core.Utilities;
 
 namespace SCMJF.Telefonia.Infrastructure.Data;
 
-public sealed class DeviceRepository(IDbContextFactory<TelefoniaDbContext> factory) : IDeviceRepository
+public sealed class DeviceRepository(
+    IDbContextFactory<TelefoniaDbContext> factory,
+    ITelephonyDataChangePublisher? dataChangePublisher = null) : IDeviceRepository
 {
     public async Task<Device?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -49,6 +51,7 @@ public sealed class DeviceRepository(IDbContextFactory<TelefoniaDbContext> facto
         device.RegistrationStatus = update.RegistrationStatus;
         device.UpdatedAtUtc = update.UpdatedAtUtc;
         await db.SaveChangesAsync(cancellationToken);
+        dataChangePublisher?.Publish(TelephonyDataArea.Devices);
     }
 
     private async Task SaveAsync(Device device, bool update, CancellationToken cancellationToken)
@@ -74,16 +77,20 @@ public sealed class DeviceRepository(IDbContextFactory<TelefoniaDbContext> facto
 
         if (update) db.Devices.Update(device); else await db.Devices.AddAsync(device, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        dataChangePublisher?.Publish(TelephonyDataArea.Devices);
     }
 }
 
-public sealed class RawEventRepository(IDbContextFactory<TelefoniaDbContext> factory) : IRawEventRepository
+public sealed class RawEventRepository(
+    IDbContextFactory<TelefoniaDbContext> factory,
+    ITelephonyDataChangePublisher? dataChangePublisher = null) : IRawEventRepository
 {
     public async Task AddAsync(RawEvent rawEvent, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         await db.RawEvents.AddAsync(rawEvent, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        dataChangePublisher?.Publish(TelephonyDataArea.RawEvents);
     }
 
     public async Task<RawEvent?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -112,10 +119,13 @@ public sealed class RawEventRepository(IDbContextFactory<TelefoniaDbContext> fac
         entity.ProcessingStatus = status;
         entity.ProcessingError = error;
         await db.SaveChangesAsync(cancellationToken);
+        dataChangePublisher?.Publish(TelephonyDataArea.RawEvents);
     }
 }
 
-public sealed class CallRepository(IDbContextFactory<TelefoniaDbContext> factory) : ICallRepository
+public sealed class CallRepository(
+    IDbContextFactory<TelefoniaDbContext> factory,
+    ITelephonyDataChangePublisher? dataChangePublisher = null) : ICallRepository
 {
     public async Task<Call?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -144,6 +154,7 @@ public sealed class CallRepository(IDbContextFactory<TelefoniaDbContext> factory
         {
             await db.Calls.AddAsync(call, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
+            dataChangePublisher?.Publish(TelephonyDataArea.Calls);
             return;
         }
 
@@ -164,10 +175,13 @@ public sealed class CallRepository(IDbContextFactory<TelefoniaDbContext> factory
             }
         }
         await db.SaveChangesAsync(cancellationToken);
+        dataChangePublisher?.Publish(TelephonyDataArea.Calls);
     }
 }
 
-public sealed class ContactRepository(IDbContextFactory<TelefoniaDbContext> factory) : IContactRepository
+public sealed class ContactRepository(
+    IDbContextFactory<TelefoniaDbContext> factory,
+    ITelephonyDataChangePublisher? dataChangePublisher = null) : IContactRepository
 {
     public async Task<Contact?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -214,10 +228,13 @@ public sealed class ContactRepository(IDbContextFactory<TelefoniaDbContext> fact
 
         if (update) db.Contacts.Update(contact); else await db.Contacts.AddAsync(contact, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        dataChangePublisher?.Publish(TelephonyDataArea.Contacts);
     }
 }
 
-public sealed class CommandAuditRepository(IDbContextFactory<TelefoniaDbContext> factory) : ICommandAuditRepository
+public sealed class CommandAuditRepository(
+    IDbContextFactory<TelefoniaDbContext> factory,
+    ITelephonyDataChangePublisher? dataChangePublisher = null) : ICommandAuditRepository
 {
     public Task AddAsync(CommandAudit audit, CancellationToken cancellationToken = default) => SaveAsync(audit, false, cancellationToken);
     public Task UpdateAsync(CommandAudit audit, CancellationToken cancellationToken = default) => SaveAsync(audit, true, cancellationToken);
@@ -227,5 +244,6 @@ public sealed class CommandAuditRepository(IDbContextFactory<TelefoniaDbContext>
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         if (update) db.CommandAudits.Update(audit); else await db.CommandAudits.AddAsync(audit, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        dataChangePublisher?.Publish(TelephonyDataArea.CommandAudits);
     }
 }

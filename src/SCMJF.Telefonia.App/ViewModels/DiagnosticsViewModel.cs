@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SCMJF.Telefonia.App.Services;
+using SCMJF.Telefonia.Core.Enums;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 using SCMJF.Telefonia.Infrastructure.Maintenance;
 using SCMJF.Telefonia.Infrastructure.Security;
@@ -25,6 +26,9 @@ public partial class DiagnosticsViewModel(
     [ObservableProperty] private string _integrityStatus = "Não verificada";
 
     public override string Title => "Diagnóstico";
+    public override TelephonyDataArea LiveRefreshAreas =>
+        TelephonyDataArea.RawEvents | TelephonyDataArea.CommandAudits | TelephonyDataArea.Devices;
+    public override TimeSpan? LiveRefreshInterval => TimeSpan.FromSeconds(2);
     public string DatabasePath => paths.DatabasePath;
     public string LogPath => paths.LogDirectory;
     public string LocalIpAddresses => string.Join(", ", GetLocalAddresses());
@@ -47,17 +51,12 @@ public partial class DiagnosticsViewModel(
         var auditsTask = facade.GetRecentCommandAuditsAsync(cancellationToken);
         await Task.WhenAll(eventsTask, auditsTask);
         var events = await eventsTask;
-        RawEvents.Clear();
-        foreach (var item in events)
-        {
-            RawEvents.Add(item);
-        }
+        ObservableCollectionSynchronizer.SynchronizeByKey(RawEvents, events, item => item.Id);
 
-        CommandAudits.Clear();
-        foreach (var item in await auditsTask)
-        {
-            CommandAudits.Add(item);
-        }
+        ObservableCollectionSynchronizer.SynchronizeByKey(
+            CommandAudits,
+            await auditsTask,
+            item => item.Id);
     }
 
     [RelayCommand]

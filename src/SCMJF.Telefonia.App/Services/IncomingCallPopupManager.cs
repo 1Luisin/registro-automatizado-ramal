@@ -13,6 +13,7 @@ public sealed class IncomingCallPopupManager : IDisposable
     private readonly ISettingsStore _settings;
     private readonly MainWindow _mainWindow;
     private readonly Dictionary<Guid, PopupEntry> _popups = [];
+    private readonly HashSet<Guid> _connectedPopupShown = [];
     private int _disposed;
 
     public IncomingCallPopupManager(ITelefoniaFacade facade, ISettingsStore settings, MainWindow mainWindow)
@@ -32,7 +33,14 @@ public sealed class IncomingCallPopupManager : IDisposable
             return;
         }
 
-        Application.Current.Dispatcher.BeginInvoke(() => ShowOrUpdate(call));
+        Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            ShowOrUpdate(call);
+            if (IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call) && _popups.ContainsKey(call.Id))
+            {
+                _connectedPopupShown.Add(call.Id);
+            }
+        });
     }
 
     private void OnActiveCallChanged(object? sender, ActiveCallItem call)
@@ -41,11 +49,33 @@ public sealed class IncomingCallPopupManager : IDisposable
             if (_popups.TryGetValue(call.Id, out var popup))
             {
                 popup.ViewModel.Update(call);
+                if (IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call))
+                {
+                    _connectedPopupShown.Add(call.Id);
+                    popup.Window.Activate();
+                }
+
+                return;
+            }
+
+            if (!_settings.Current.NotificationsPaused &&
+                IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call) &&
+                !_connectedPopupShown.Contains(call.Id))
+            {
+                ShowOrUpdate(call);
+                if (_popups.ContainsKey(call.Id))
+                {
+                    _connectedPopupShown.Add(call.Id);
+                }
             }
         });
 
     private void OnCallEnded(object? sender, Guid callId)
-        => Application.Current.Dispatcher.BeginInvoke(() => ClosePopup(callId));
+        => Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            _connectedPopupShown.Remove(callId);
+            ClosePopup(callId);
+        });
 
     private void ShowOrUpdate(ActiveCallItem call)
     {
@@ -163,6 +193,7 @@ public sealed class IncomingCallPopupManager : IDisposable
             entry.Window.Close();
         }
         _popups.Clear();
+        _connectedPopupShown.Clear();
     }
 
     private sealed record PopupEntry(

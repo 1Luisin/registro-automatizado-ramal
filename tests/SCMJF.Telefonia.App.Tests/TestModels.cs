@@ -1,4 +1,5 @@
 using SCMJF.Telefonia.App.Services;
+using SCMJF.Telefonia.Core.Enums;
 
 namespace SCMJF.Telefonia.App.Tests;
 
@@ -10,7 +11,8 @@ internal static class TestModels
         bool canEnd = false,
         string status = "Tocando",
         bool canHold = false,
-        bool canResume = false)
+        bool canResume = false,
+        CallDirection directionKind = CallDirection.Incoming)
         => new(
             Guid.Parse("11111111-1111-1111-1111-111111111111"),
             Guid.Parse("22222222-2222-2222-2222-222222222222"),
@@ -25,7 +27,8 @@ internal static class TestModels
             canReject,
             canEnd,
             canHold,
-            canResume);
+            canResume,
+            directionKind);
 
     public static DeviceItem Device(bool hasCredential = true)
         => new(

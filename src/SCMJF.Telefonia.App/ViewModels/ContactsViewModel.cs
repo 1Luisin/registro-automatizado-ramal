@@ -3,11 +3,14 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SCMJF.Telefonia.App.Services;
+using SCMJF.Telefonia.Core.Enums;
 
 namespace SCMJF.Telefonia.App.ViewModels;
 
 public partial class ContactsViewModel(ITelefoniaFacade facade) : OperationPageViewModel
 {
+    private bool _suppressEditorReload;
+
     [ObservableProperty] private string? _searchText;
     [ObservableProperty] private ContactItem? _selectedContact;
     [ObservableProperty] private string _extension = string.Empty;
@@ -17,21 +20,47 @@ public partial class ContactsViewModel(ITelefoniaFacade facade) : OperationPageV
     [ObservableProperty] private bool _isActive = true;
 
     public override string Title => "Contatos";
+    public override TelephonyDataArea LiveRefreshAreas => TelephonyDataArea.Contacts;
+    public override TimeSpan? LiveRefreshInterval => TimeSpan.FromSeconds(30);
     public ObservableCollection<ContactItem> Contacts { get; } = [];
 
     public override Task RefreshAsync(CancellationToken cancellationToken = default)
-        => RunBusyAsync(() => LoadAsync(SelectedContact?.Id, cancellationToken));
+        => RunBusyAsync(() => LoadAsync(SelectedContact?.Id, cancellationToken: cancellationToken));
 
-    private async Task LoadAsync(Guid? selectedId, CancellationToken cancellationToken = default)
+    public override Task RefreshLiveAsync(CancellationToken cancellationToken = default)
+        => RunBusyAsync(() => LoadAsync(
+            SelectedContact?.Id,
+            preserveEditor: true,
+            cancellationToken: cancellationToken));
+
+    private async Task LoadAsync(
+        Guid? selectedId,
+        bool preserveEditor = false,
+        CancellationToken cancellationToken = default)
     {
         var contacts = await facade.SearchContactsAsync(SearchText, cancellationToken);
-        Contacts.Clear();
-        foreach (var contact in contacts)
+        ObservableCollectionSynchronizer.SynchronizeByKey(Contacts, contacts, contact => contact.Id);
+        var selection = selectedId is { } id
+            ? Contacts.FirstOrDefault(item => item.Id == id)
+            : preserveEditor
+                ? null
+                : Contacts.FirstOrDefault();
+
+        if (!preserveEditor)
         {
-            Contacts.Add(contact);
+            SelectedContact = selection;
+            return;
         }
 
-        SelectedContact = Contacts.FirstOrDefault(item => item.Id == selectedId) ?? Contacts.FirstOrDefault();
+        _suppressEditorReload = true;
+        try
+        {
+            SelectedContact = selection;
+        }
+        finally
+        {
+            _suppressEditorReload = false;
+        }
     }
 
     [RelayCommand]
@@ -84,7 +113,7 @@ public partial class ContactsViewModel(ITelefoniaFacade facade) : OperationPageV
 
     partial void OnSelectedContactChanged(ContactItem? value)
     {
-        if (value is null)
+        if (value is null || _suppressEditorReload)
         {
             return;
         }

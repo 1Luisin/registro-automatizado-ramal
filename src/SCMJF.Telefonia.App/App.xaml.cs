@@ -159,10 +159,14 @@ public partial class App : Application
             DurationDisplay.FormatMode = currentSettings.DurationFormat;
             _host.Services.GetRequiredService<ThemeService>().Apply(currentSettings.Theme);
 
-            await _host.StartAsync();
             var mainWindow = _host.Services.GetRequiredService<MainWindow>();
             MainWindow = mainWindow;
             var mainViewModel = _host.Services.GetRequiredService<MainViewModel>();
+            // Assina alterações de dados e chamadas antes de iniciar o listener para não
+            // perder INCOMING/ESTABLISHED durante a pequena janela de inicialização.
+            _popupManager = _host.Services.GetRequiredService<IncomingCallPopupManager>();
+
+            await _host.StartAsync();
             var listener = _host.Services.GetRequiredService<ITelephonyListenerControl>();
             mainViewModel.ListenerRunning = listener.IsRunning;
             mainViewModel.ReceiverAddress = $"{currentSettings.ReceiverAddress}:{currentSettings.Port}";
@@ -170,7 +174,6 @@ public partial class App : Application
 
             _tray = _host.Services.GetRequiredService<TrayIconService>();
             _tray.Initialize();
-            _popupManager = _host.Services.GetRequiredService<IncomingCallPopupManager>();
 
             var startMinimized = currentSettings.StartMinimized || e.Args.Any(value => value.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
             if (!startMinimized) mainWindow.Show();

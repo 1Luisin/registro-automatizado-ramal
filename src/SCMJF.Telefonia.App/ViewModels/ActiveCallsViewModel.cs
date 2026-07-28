@@ -3,6 +3,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.Views;
+using SCMJF.Telefonia.Core.Enums;
 
 namespace SCMJF.Telefonia.App.ViewModels;
 
@@ -20,16 +21,15 @@ public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisp
     }
 
     public override string Title => "Ligações ativas";
+    public override TelephonyDataArea LiveRefreshAreas =>
+        TelephonyDataArea.Calls | TelephonyDataArea.Devices | TelephonyDataArea.Contacts;
+    public override TimeSpan? LiveRefreshInterval => TimeSpan.FromSeconds(2);
     public ObservableCollection<ActiveCallItem> Calls { get; } = [];
 
     public override Task RefreshAsync(CancellationToken cancellationToken = default) => RunBusyAsync(async () =>
     {
         var calls = await _facade.GetActiveCallsAsync(cancellationToken);
-        Calls.Clear();
-        foreach (var call in calls)
-        {
-            Calls.Add(call);
-        }
+        ObservableCollectionSynchronizer.SynchronizeByKey(Calls, calls, call => call.Id);
     });
 
     [RelayCommand]

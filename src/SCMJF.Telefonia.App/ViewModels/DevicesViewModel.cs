@@ -4,11 +4,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.Views;
+using SCMJF.Telefonia.Core.Enums;
 
 namespace SCMJF.Telefonia.App.ViewModels;
 
 public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageViewModel
 {
+    private bool _suppressEditorReload;
+
     [ObservableProperty] private DeviceItem? _selectedDevice;
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _macAddress = string.Empty;
@@ -28,21 +31,47 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
     [ObservableProperty] private bool _includeTokenInUrls;
 
     public override string Title => "Telefones";
+    public override TelephonyDataArea LiveRefreshAreas => TelephonyDataArea.Devices;
+    public override TimeSpan? LiveRefreshInterval => TimeSpan.FromSeconds(5);
     public ObservableCollection<DeviceItem> Devices { get; } = [];
 
     public override Task RefreshAsync(CancellationToken cancellationToken = default)
-        => RunBusyAsync(() => LoadAsync(SelectedDevice?.Id, cancellationToken));
+        => RunBusyAsync(() => LoadAsync(SelectedDevice?.Id, cancellationToken: cancellationToken));
 
-    private async Task LoadAsync(Guid? selectedId, CancellationToken cancellationToken = default)
+    public override Task RefreshLiveAsync(CancellationToken cancellationToken = default)
+        => RunBusyAsync(() => LoadAsync(
+            SelectedDevice?.Id,
+            preserveEditor: true,
+            cancellationToken: cancellationToken));
+
+    private async Task LoadAsync(
+        Guid? selectedId,
+        bool preserveEditor = false,
+        CancellationToken cancellationToken = default)
     {
         var devices = await facade.GetDevicesAsync(cancellationToken);
-        Devices.Clear();
-        foreach (var device in devices)
+        ObservableCollectionSynchronizer.SynchronizeByKey(Devices, devices, device => device.Id);
+        var selection = selectedId is { } id
+            ? Devices.FirstOrDefault(item => item.Id == id)
+            : preserveEditor
+                ? null
+                : Devices.FirstOrDefault();
+
+        if (!preserveEditor)
         {
-            Devices.Add(device);
+            SelectedDevice = selection;
+            return;
         }
 
-        SelectedDevice = Devices.FirstOrDefault(item => item.Id == selectedId) ?? Devices.FirstOrDefault();
+        _suppressEditorReload = true;
+        try
+        {
+            SelectedDevice = selection;
+        }
+        finally
+        {
+            _suppressEditorReload = false;
+        }
     }
 
     [RelayCommand]
@@ -175,7 +204,7 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
 
     partial void OnSelectedDeviceChanged(DeviceItem? value)
     {
-        if (value is null)
+        if (value is null || _suppressEditorReload)
         {
             return;
         }

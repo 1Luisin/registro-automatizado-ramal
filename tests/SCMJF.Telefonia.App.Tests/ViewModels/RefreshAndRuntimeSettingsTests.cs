@@ -66,6 +66,123 @@ public sealed class RefreshAndRuntimeSettingsTests
     }
 
     [Fact]
+    public async Task DeviceLiveRefreshUpdatesListWithoutOverwritingUnsavedEditorFields()
+    {
+        var original = TestModels.Device();
+        var refreshed = original with
+        {
+            Name = "Recepção atualizada no banco",
+            IpAddress = "172.18.93.200",
+            Firmware = "44.84.0.200",
+            RegistrationStatus = "Desconectado",
+            IsOnline = false
+        };
+        var facade = new FakeTelefoniaFacade
+        {
+            Devices = [original]
+        };
+        var viewModel = new DevicesViewModel(facade);
+
+        await viewModel.RefreshAsync(TestContext.Current.CancellationToken);
+        viewModel.Name = "Nome ainda não salvo";
+        viewModel.IpAddress = "172.18.93.250";
+        viewModel.Firmware = "firmware em edição";
+
+        facade.Devices = [refreshed];
+        await viewModel.RefreshLiveAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(refreshed, Assert.Single(viewModel.Devices));
+        Assert.Same(refreshed, viewModel.SelectedDevice);
+        Assert.Equal("Nome ainda não salvo", viewModel.Name);
+        Assert.Equal("172.18.93.250", viewModel.IpAddress);
+        Assert.Equal("firmware em edição", viewModel.Firmware);
+        Assert.Equal(2, facade.GetDevicesCallCount);
+    }
+
+    [Fact]
+    public async Task ContactLiveRefreshUpdatesListWithoutOverwritingUnsavedEditorFields()
+    {
+        var original = new ContactItem(
+            Guid.Parse("88888888-8888-8888-8888-888888888888"),
+            "2199",
+            "Maria",
+            "Recepção",
+            "Contato original",
+            true);
+        var refreshed = original with
+        {
+            Extension = "2200",
+            Name = "Maria atualizada no banco",
+            Department = "Administrativo",
+            Notes = "Alterado externamente",
+            IsActive = false
+        };
+        var facade = new FakeTelefoniaFacade
+        {
+            Contacts = [original]
+        };
+        var viewModel = new ContactsViewModel(facade);
+
+        await viewModel.RefreshAsync(TestContext.Current.CancellationToken);
+        viewModel.Extension = "ramal em edição";
+        viewModel.Name = "Nome ainda não salvo";
+        viewModel.Department = "Setor em edição";
+        viewModel.Notes = "Observação em edição";
+        viewModel.IsActive = true;
+
+        facade.Contacts = [refreshed];
+        await viewModel.RefreshLiveAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(refreshed, Assert.Single(viewModel.Contacts));
+        Assert.Same(refreshed, viewModel.SelectedContact);
+        Assert.Equal("ramal em edição", viewModel.Extension);
+        Assert.Equal("Nome ainda não salvo", viewModel.Name);
+        Assert.Equal("Setor em edição", viewModel.Department);
+        Assert.Equal("Observação em edição", viewModel.Notes);
+        Assert.True(viewModel.IsActive);
+        Assert.Equal(2, facade.SearchContactsCallCount);
+    }
+
+    [Fact]
+    public async Task HistoryLiveRefreshUpdatesDevicesAndPreservesSelectedDeviceById()
+    {
+        var original = TestModels.Device();
+        var refreshed = original with
+        {
+            Name = "Recepção atualizada",
+            IsOnline = false
+        };
+        var second = original with
+        {
+            Id = Guid.Parse("99999999-9999-9999-9999-999999999999"),
+            Name = "Administrativo",
+            MacAddress = "805E0C229999",
+            IpAddress = "172.18.93.169",
+            LocalExtension = "2200",
+            AllowedSourceIp = "172.18.93.169"
+        };
+        var facade = new FakeTelefoniaFacade
+        {
+            Devices = [original]
+        };
+        var viewModel = new HistoryViewModel(facade);
+
+        await viewModel.RefreshAsync(TestContext.Current.CancellationToken);
+        viewModel.SelectedDevice = Assert.Single(viewModel.Devices);
+
+        facade.Devices = [refreshed, second];
+        await viewModel.RefreshLiveAsync(TestContext.Current.CancellationToken);
+
+        Assert.Collection(
+            viewModel.Devices,
+            first => Assert.Same(refreshed, first),
+            secondItem => Assert.Same(second, secondItem));
+        Assert.Same(refreshed, viewModel.SelectedDevice);
+        Assert.Equal(original.Id, facade.LastSearchFilter?.DeviceId);
+        Assert.Equal(2, facade.GetDevicesCallCount);
+    }
+
+    [Fact]
     public async Task SimulationReloadsEventsAndDisplaysSanitizedListenerError()
     {
         var rawEvent = new RawEventItem(

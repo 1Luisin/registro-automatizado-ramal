@@ -1,3 +1,5 @@
+using SCMJF.Telefonia.Core.Enums;
+
 namespace SCMJF.Telefonia.App.Services;
 
 public sealed record DashboardSnapshot(
@@ -55,7 +57,8 @@ public sealed record ActiveCallItem(
     bool CanReject,
     bool CanEnd,
     bool CanHold,
-    bool CanResume);
+    bool CanResume,
+    CallDirection DirectionKind);
 
 public sealed record DeviceItem(
     Guid Id,
