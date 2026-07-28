@@ -4,34 +4,81 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              d:DesignHeight="760" d:DesignWidth="1120"
+             Foreground="{DynamicResource TextPrimaryBrush}"
              mc:Ignorable="d">
-  <Grid>
+  <UserControl.Resources>
+    <Style x:Key="FilterLabelStyle" TargetType="{x:Type TextBlock}">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style x:Key="OperationalGridHeaderStyle" TargetType="{x:Type DataGridColumnHeader}">
+      <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="12,0" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                HorizontalContentAlignment="Stretch" PanningMode="VerticalOnly">
+    <Grid Margin="0,0,8,0">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
       <StackPanel>
         <TextBlock Style="{StaticResource PageTitleStyle}" Margin="0,0,0,4" Text="Histórico de ligações" />
         <TextBlock Style="{StaticResource MutedTextStyle}"
                    Text="Pesquise, filtre e exporte os registros consolidados." />
       </StackPanel>
-      <Button HorizontalAlignment="Right" VerticalAlignment="Top"
-              Command="{Binding ExportCsvCommand}" Content="_Exportar CSV" />
+      <Button Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top"
+              Command="{Binding ExportCsvCommand}" ToolTip="Exportar os resultados filtrados em UTF-8">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,8,0" Text="&#xE74E;" />
+          <AccessText Text="_Exportar CSV" />
+        </StackPanel>
+      </Button>
     </Grid>
 
-    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,22,0,14">
+    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,22,0,14" Padding="20,18">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Grid>
+
+        <Grid Margin="0,0,0,15">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Width="34" Height="34" CornerRadius="17" Margin="0,0,11,0"
+                  Background="{DynamicResource InfoSurfaceBrush}">
+            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE71C;" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock FontSize="16" FontWeight="SemiBold" Text="Filtros de pesquisa" />
+            <TextBlock Margin="0,2,0,0" Style="{StaticResource MutedTextStyle}" FontSize="12"
+                       Text="Combine os campos para localizar uma ligação específica." />
+          </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="135" />
             <ColumnDefinition Width="135" />
@@ -39,113 +86,198 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <StackPanel Margin="0,0,10,0">
-            <TextBlock Text="Data inicial" Margin="0,0,0,5" />
+            <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Data inicial" />
             <DatePicker SelectedDate="{Binding From}" />
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="0,0,10,0">
-            <TextBlock Text="Data final" Margin="0,0,0,5" />
+            <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Data final" />
             <DatePicker SelectedDate="{Binding To}" />
           </StackPanel>
           <StackPanel Grid.Column="2" Margin="0,0,10,0">
-            <TextBlock Text="Nome" Margin="0,0,0,5" />
+            <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Nome" />
             <TextBox Text="{Binding NameSearch, UpdateSourceTrigger=PropertyChanged}"
                      ToolTip="Nome do contato ou nome exibido pelo telefone" />
           </StackPanel>
           <StackPanel Grid.Column="3">
-            <TextBlock Text="Ramal ou número" Margin="0,0,0,5" />
-            <TextBox Text="{Binding ExtensionSearch, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Ramal ou número" />
+            <TextBox Text="{Binding ExtensionSearch, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Ramal interno ou número remoto" />
           </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="0,12,0,0">
+        <Grid Grid.Row="2" Margin="0,13,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="1.25*" />
           </Grid.ColumnDefinitions>
           <StackPanel Margin="0,0,10,0">
-            <TextBlock Text="Direção" Margin="0,0,0,5" />
+            <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Direção" />
             <ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding SelectedDirection}" />
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="0,0,10,0">
-            <TextBlock Text="Situação" Margin="0,0,0,5" />
+            <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Situação" />
             <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}" />
           </StackPanel>
-          <StackPanel Grid.Column="2" Margin="0,0,18,0">
-            <TextBlock Text="Dispositivo" Margin="0,0,0,5" />
+          <StackPanel Grid.Column="2">
+            <TextBlock Style="{StaticResource FilterLabelStyle}" Text="Dispositivo" />
             <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
                       DisplayMemberPath="Name" />
           </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="2" Margin="0,14,0,0">
+        <Grid Grid.Row="3" Margin="0,16,0,0">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <CheckBox IsChecked="{Binding MissedOnly}" Content="Somente _perdidas" Margin="0,0,18,0" />
+            <CheckBox IsChecked="{Binding MissedOnly}" Content="Somente _perdidas" Margin="0,0,20,0" />
             <CheckBox IsChecked="{Binding TransferredOnly}" Content="Somente _transferidas" />
           </StackPanel>
           <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-            <Button Command="{Binding ClearFiltersCommand}" Content="_Limpar filtros" Margin="0,0,8,0" />
-            <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SearchCommand}"
-                    Content="_Pesquisar" IsDefault="True" />
+            <Button Command="{Binding ClearFiltersCommand}" Margin="0,0,8,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,7,0" Text="&#xE894;" />
+                <AccessText Text="_Limpar filtros" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SearchCommand}" IsDefault="True">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,7,0" Text="&#xE721;" />
+                <AccessText Text="_Pesquisar" />
+              </StackPanel>
+            </Button>
           </StackPanel>
         </Grid>
       </Grid>
     </Border>
 
-    <DataGrid Grid.Row="2" ItemsSource="{Binding Calls}" SelectedItem="{Binding SelectedCall}"
-              IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
-              ScrollViewer.CanContentScroll="True">
-      <DataGrid.Columns>
-        <DataGridTextColumn Header="Data e hora" Binding="{Binding LocalDateTime, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Width="142" />
-        <DataGridTextColumn Header="Direção" Binding="{Binding Direction}" Width="92" />
-        <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="*" MinWidth="130" />
-        <DataGridTextColumn Header="Ramal / número" Binding="{Binding RemoteExtension}" Width="120" />
-        <DataGridTextColumn Header="Ramal local" Binding="{Binding LocalExtension}" Width="105" />
-        <DataGridTextColumn Header="Dispositivo" Binding="{Binding DeviceName}" Width="125" />
-        <DataGridTextColumn Header="Situação" Binding="{Binding Status}" Width="125" />
-        <DataGridTextColumn Header="Tocando" Binding="{Binding RingDuration, Converter={StaticResource DurationDisplayConverter}}" Width="82" />
-        <DataGridTextColumn Header="Conversado" Binding="{Binding TalkDuration, Converter={StaticResource DurationDisplayConverter}}" Width="88" />
-        <DataGridTextColumn Header="Total" Binding="{Binding TotalDuration, Converter={StaticResource DurationDisplayConverter}}" Width="82" />
-        <DataGridTemplateColumn Header="Ações" CanUserSort="False" Width="98">
-          <DataGridTemplateColumn.CellTemplate>
-            <DataTemplate>
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button Padding="7,4" MinHeight="30" Margin="0,0,4,0" ToolTip="Abrir detalhes"
-                        Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                        CommandParameter="{Binding}">
-                  <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8A5;" />
-                </Button>
-                <Button Padding="7,4" MinHeight="30" ToolTip="Copiar ramal ou número"
-                        Command="{Binding DataContext.CopyExtensionCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                        CommandParameter="{Binding}">
-                  <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8C8;" />
-                </Button>
-              </StackPanel>
-            </DataTemplate>
-          </DataGridTemplateColumn.CellTemplate>
-        </DataGridTemplateColumn>
-      </DataGrid.Columns>
-    </DataGrid>
+    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="0" MinHeight="300">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-    <Grid Grid.Row="3" Margin="0,12,0,0">
-      <TextBlock Style="{StaticResource MutedTextStyle}" Text="{Binding TotalCount, StringFormat={}{0} registro(s)}" />
-      <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-        <Button Command="{Binding PreviousPageCommand}" Content="‹ _Anterior" Margin="0,0,10,0" />
-        <TextBlock VerticalAlignment="Center">
-          <Run Text="Página " />
-          <Run Text="{Binding Page}" FontWeight="SemiBold" />
-          <Run Text=" de " />
-          <Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="SemiBold" />
-        </TextBlock>
-        <Button Command="{Binding NextPageCommand}" Content="_Próxima ›" Margin="10,0,0,0" />
-      </StackPanel>
-    </Grid>
+        <Grid Margin="18,15,18,12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,0,10,0"
+                     Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE81C;" />
+          <StackPanel Grid.Column="1">
+            <TextBlock FontSize="17" FontWeight="SemiBold" Text="Resultados" />
+            <TextBlock Margin="0,3,0,0" Style="{StaticResource MutedTextStyle}" FontSize="12"
+                       Text="Selecione uma linha para consultar ou copiar seus dados." />
+          </StackPanel>
+          <Border Grid.Column="2" VerticalAlignment="Center" Padding="11,6" CornerRadius="14"
+                  Background="{DynamicResource AppBackgroundBrush}">
+            <TextBlock Style="{StaticResource MutedTextStyle}"
+                       Text="{Binding TotalCount, StringFormat={}{0} registro(s)}" />
+          </Border>
+        </Grid>
 
-    <StackPanel Grid.Row="4" Margin="0,8,0,0">
+        <Grid Grid.Row="1">
+          <DataGrid ItemsSource="{Binding Calls}" SelectedItem="{Binding SelectedCall}"
+                    MaxHeight="300" EnableRowVirtualization="True"
+                    IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
+                    BorderThickness="0" Foreground="{DynamicResource TextPrimaryBrush}"
+                    RowBackground="{DynamicResource SurfaceBrush}"
+                    AlternatingRowBackground="{DynamicResource AppBackgroundBrush}"
+                    AlternationCount="2"
+                    ColumnHeaderStyle="{StaticResource OperationalGridHeaderStyle}"
+                    HorizontalGridLinesBrush="{DynamicResource BorderBrush}"
+                    ScrollViewer.CanContentScroll="True">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Data e hora" Binding="{Binding LocalDateTime, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Width="142" />
+              <DataGridTextColumn Header="Direção" Binding="{Binding Direction}" Width="92" />
+              <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="*" MinWidth="130" />
+              <DataGridTextColumn Header="Ramal / número" Binding="{Binding RemoteExtension}" Width="120" />
+              <DataGridTextColumn Header="Ramal local" Binding="{Binding LocalExtension}" Width="105" />
+              <DataGridTextColumn Header="Dispositivo" Binding="{Binding DeviceName}" Width="125" />
+              <DataGridTextColumn Header="Situação" Binding="{Binding Status}" Width="125" />
+              <DataGridTextColumn Header="Tocando" Binding="{Binding RingDuration, Converter={StaticResource DurationDisplayConverter}}" Width="82" />
+              <DataGridTextColumn Header="Conversado" Binding="{Binding TalkDuration, Converter={StaticResource DurationDisplayConverter}}" Width="88" />
+              <DataGridTextColumn Header="Total" Binding="{Binding TotalDuration, Converter={StaticResource DurationDisplayConverter}}" Width="82" />
+              <DataGridTemplateColumn Header="Ações" CanUserSort="False" Width="98">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                      <Button Padding="7,4" MinHeight="30" Margin="0,0,4,0" ToolTip="Abrir detalhes"
+                              Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                              CommandParameter="{Binding}">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" />
+                      </Button>
+                      <Button Padding="7,4" MinHeight="30" ToolTip="Copiar ramal ou número"
+                              Command="{Binding DataContext.CopyExtensionCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                              CommandParameter="{Binding}">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8C8;" />
+                      </Button>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <Border IsHitTestVisible="False" Background="{DynamicResource SurfaceBrush}" Padding="30">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Calls.Count}" Value="0">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+              <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="34"
+                         Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE721;" />
+              <TextBlock HorizontalAlignment="Center" Margin="0,13,0,5" FontSize="17" FontWeight="SemiBold"
+                         Text="Nenhuma ligação encontrada" />
+              <TextBlock Style="{StaticResource MutedTextStyle}" TextAlignment="Center"
+                         Text="Revise o período ou limpe parte dos filtros para ampliar a pesquisa." />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Padding="18,11">
+          <Grid>
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource MutedTextStyle}"
+                       Text="{Binding TotalCount, StringFormat={}{0} registro(s) no total}" />
+            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+              <Button Command="{Binding PreviousPageCommand}" Margin="0,0,12,0" Padding="12,7">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Margin="0,0,6,0" Text="&#xE76B;" />
+                  <AccessText Text="_Anterior" />
+                </StackPanel>
+              </Button>
+              <TextBlock VerticalAlignment="Center" MinWidth="110" TextAlignment="Center">
+                <Run Text="Página " />
+                <Run Text="{Binding Page}" FontWeight="SemiBold" />
+                <Run Text=" de " />
+                <Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="SemiBold" />
+              </TextBlock>
+              <Button Command="{Binding NextPageCommand}" Margin="12,0,0,0" Padding="12,7">
+                <StackPanel Orientation="Horizontal">
+                  <AccessText Text="_Próxima" />
+                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Margin="6,0,0,0" Text="&#xE76C;" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="3" Margin="0,0,0,0">
       <ProgressBar Height="3" IsIndeterminate="True"
                    Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
       <TextBlock Foreground="{DynamicResource SuccessBrush}" Text="{Binding StatusMessage}" Margin="0,5,0,0" />
       <TextBlock Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}" Margin="0,3,0,0" />
     </StackPanel>
-  </Grid>
+    </Grid>
+  </ScrollViewer>
 </UserControl>

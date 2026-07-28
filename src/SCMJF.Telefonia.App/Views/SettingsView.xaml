@@ -8,6 +8,27 @@
              Loaded="OnLoaded"
              Unloaded="OnUnloaded"
              mc:Ignorable="d">
+  <UserControl.Resources>
+    <Style x:Key="SettingsFieldLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource MutedTextStyle}">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style x:Key="SettingsCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+      <Setter Property="Margin" Value="0,0,0,14" />
+      <Setter Property="Padding" Value="19" />
+    </Style>
+    <Style x:Key="SettingsPasswordBoxStyle" TargetType="PasswordBox">
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+  </UserControl.Resources>
+
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -23,7 +44,12 @@
       </StackPanel>
       <Button HorizontalAlignment="Right" VerticalAlignment="Top"
               Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveCommand}"
-              Content="_Salvar configurações" />
+              AutomationProperties.Name="Salvar configurações">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,8,0" />
+          <AccessText Text="_Salvar configurações" />
+        </StackPanel>
+      </Button>
     </Grid>
 
     <ScrollViewer Grid.Row="1" Margin="0,22,0,0" VerticalScrollBarVisibility="Auto"
@@ -39,92 +65,170 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+        <Border Style="{StaticResource SettingsCardStyle}">
           <StackPanel>
-            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Receptor HTTP" />
-            <TextBlock Style="{StaticResource MutedTextStyle}" Margin="0,0,0,14"
-                       Text="O endereço de escuta aceita eventos; o endereço anunciado é usado nas URLs do Yealink." />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+              <Border Width="34" Height="34" CornerRadius="17" Background="#140B5C8E"
+                      Margin="0,0,10,0">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE968;" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Receptor HTTP" />
+                <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
+                           Text="Escuta local e endereço anunciado ao Yealink" />
+              </StackPanel>
+            </StackPanel>
 
-            <Grid>
+            <Grid Margin="0,15,0,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="112" />
               </Grid.ColumnDefinitions>
               <StackPanel>
-                <TextBlock Text="Endereço de escuta" Margin="0,0,0,5" />
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Endereço de escuta" />
                 <TextBox Text="{Binding ListenAddress, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
               <StackPanel Grid.Column="2">
-                <TextBlock Text="Porta" Margin="0,0,0,5" />
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Porta" />
                 <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
             </Grid>
 
-            <TextBlock Text="IP anunciado aos telefones" Margin="0,14,0,5" />
+            <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Margin="0,14,0,6"
+                       Text="IP anunciado aos telefones" />
             <TextBox Text="{Binding ReceiverAddress, UpdateSourceTrigger=PropertyChanged}" />
 
-            <Separator Margin="0,18,0,16" />
-            <TextBlock FontWeight="SemiBold" Text="Token dos eventos" />
-            <CheckBox IsChecked="{Binding RequireToken}" Content="_Exigir token nas requisições"
-                      Margin="0,10,0,0" />
-            <TextBlock Margin="0,8,0,0">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedTextStyle}">
-                  <Setter Property="Text" Value="Nenhum token configurado" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding ReceiverTokenConfigured}" Value="True">
-                      <Setter Property="Text" Value="Token configurado no armazenamento protegido do Windows" />
-                      <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-            <TextBlock Text="Novo token" Margin="0,12,0,5" />
-            <PasswordBox x:Name="TokenPasswordBox" PasswordChanged="OnTokenPasswordChanged"
-                         Padding="10,8" MinHeight="38" VerticalContentAlignment="Center"
-                         ToolTip="Deixe em branco para manter o token atual" />
-            <Button HorizontalAlignment="Left" Command="{Binding RemoveTokenCommand}" Content="_Remover token"
-                    Margin="0,10,0,0" />
+            <Border Margin="0,18,0,0" Padding="14" CornerRadius="9"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource InstitutionalBlueBrush}" BorderThickness="1">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                             Foreground="{DynamicResource InstitutionalBlueBrush}"
+                             Text="&#xE72E;" Margin="0,0,8,0" />
+                  <TextBlock FontWeight="SemiBold" Text="Token dos eventos" />
+                </StackPanel>
+                <CheckBox IsChecked="{Binding RequireToken}" Content="_Exigir token nas requisições"
+                          Margin="0,11,0,0" />
+                <Border Margin="0,9,0,0" Padding="9,6" CornerRadius="7"
+                        Background="{DynamicResource AppBackgroundBrush}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,7,0">
+                      <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                          <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ReceiverTokenConfigured}" Value="True">
+                              <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock FontSize="11" FontWeight="SemiBold">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Text" Value="Nenhum token configurado" />
+                          <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ReceiverTokenConfigured}" Value="True">
+                              <Setter Property="Text" Value="Token protegido pelo Windows" />
+                              <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Margin="0,12,0,6"
+                           Text="Novo token" />
+                <PasswordBox x:Name="TokenPasswordBox" PasswordChanged="OnTokenPasswordChanged"
+                             Style="{StaticResource SettingsPasswordBoxStyle}"
+                             ToolTip="Deixe em branco para manter o token atual" />
+                <Button HorizontalAlignment="Left" Command="{Binding RemoveTokenCommand}"
+                        Margin="0,10,0,0">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" Margin="0,0,7,0" />
+                    <AccessText Text="_Remover token" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Border>
 
-        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+        <Border Grid.Column="2" Style="{StaticResource SettingsCardStyle}">
           <StackPanel>
-            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Windows e notificações" />
-            <CheckBox IsChecked="{Binding StartWithWindows}" Content="Iniciar com o _Windows" Margin="0,2,0,0" />
-            <CheckBox IsChecked="{Binding StartMinimized}" Content="Iniciar _minimizado na bandeja" Margin="0,10,0,0" />
-            <CheckBox IsChecked="{Binding MinimizeToTray}" Content="_Minimizar para a bandeja ao fechar" Margin="0,10,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
+              <Border Width="34" Height="34" CornerRadius="17" Background="#140B5C8E"
+                      Margin="0,0,10,0">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE713;" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Windows e notificações" />
+                <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
+                           Text="Inicialização, bandeja e alertas de chamada" />
+              </StackPanel>
+            </StackPanel>
 
-            <Separator Margin="0,18,0,16" />
+            <CheckBox IsChecked="{Binding StartWithWindows}" Content="Iniciar com o _Windows" />
+            <CheckBox IsChecked="{Binding StartMinimized}" Content="Iniciar _minimizado na bandeja" Margin="0,11,0,0" />
+            <CheckBox IsChecked="{Binding MinimizeToTray}" Content="_Minimizar para a bandeja ao fechar" Margin="0,11,0,0" />
+
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                    Margin="0,19,0,17" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+              <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                         Foreground="{DynamicResource InstitutionalBlueBrush}"
+                         Text="&#xE7F4;" Margin="0,0,8,0" />
+              <TextBlock FontWeight="SemiBold" Text="Avisos de chamada" />
+            </StackPanel>
             <CheckBox IsChecked="{Binding PopupSoundEnabled}" Content="Reproduzir _som ao receber chamada" />
-            <TextBlock Text="Duração adicional do pop-up (segundos)" Margin="0,14,0,5" />
+            <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Margin="0,14,0,6"
+                       Text="Duração adicional do pop-up (segundos)" />
             <TextBox Text="{Binding PopupDurationSeconds, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,5,0,0"
+            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Margin="0,6,0,0"
                        Text="Use 0 para mantê-lo até um evento terminal ou uma ação explícita." />
 
-            <Grid Margin="0,16,0,0">
+            <Grid Margin="0,17,0,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <StackPanel>
-                <TextBlock Text="Tema" Margin="0,0,0,5" />
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Tema" />
                 <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" />
               </StackPanel>
               <StackPanel Grid.Column="2">
-                <TextBlock Text="Formato de duração" Margin="0,0,0,5" />
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Formato de duração" />
                 <ComboBox ItemsSource="{Binding DurationFormats}" SelectedItem="{Binding DurationFormat}" />
               </StackPanel>
             </Grid>
           </StackPanel>
         </Border>
 
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,6">
+        <Border Grid.Row="1" Style="{StaticResource SettingsCardStyle}" Margin="0,0,0,6">
           <StackPanel>
-            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Banco, logs e backups" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
+              <Border Width="34" Height="34" CornerRadius="17" Background="#140B5C8E"
+                      Margin="0,0,10,0">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE8F1;" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Banco, logs e backups" />
+                <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
+                           Text="Retenção e cópias locais de segurança" />
+              </StackPanel>
+            </StackPanel>
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -132,39 +236,95 @@
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <StackPanel>
-                <TextBlock Text="Janela de correlação (horas)" Margin="0,0,0,5" />
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Correlação (horas)" />
                 <TextBox Text="{Binding CorrelationWindowHours, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
               <StackPanel Grid.Column="2">
-                <TextBlock Text="Retenção dos logs (dias)" Margin="0,0,0,5" />
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Retenção dos logs (dias)" />
                 <TextBox Text="{Binding LogRetentionDays, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
             </Grid>
             <CheckBox IsChecked="{Binding AutomaticDailyBackup}" Content="Criar _backup automático diário"
                       Margin="0,16,0,0" />
-            <TextBlock Text="Retenção dos backups (dias)" Margin="0,12,0,5" />
+            <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Margin="0,13,0,6"
+                       Text="Retenção dos backups (dias)" />
             <TextBox Text="{Binding BackupRetentionDays, UpdateSourceTrigger=PropertyChanged}" />
             <WrapPanel Margin="0,16,0,0">
               <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding BackupNowCommand}"
-                      Content="_Criar backup agora" Margin="0,0,8,8" />
-              <Button Command="{Binding RestoreBackupCommand}" Content="_Restaurar backup" Margin="0,0,0,8" />
+                      Margin="0,0,8,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,7,0" />
+                  <AccessText Text="_Criar backup agora" />
+                </StackPanel>
+              </Button>
+              <Button Command="{Binding RestoreBackupCommand}" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72D;" Margin="0,0,7,0" />
+                  <AccessText Text="_Restaurar backup" />
+                </StackPanel>
+              </Button>
             </WrapPanel>
+            <Border Margin="0,7,0,0" Padding="12,9" CornerRadius="8"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="&#xE946;" Margin="0,0,8,0" />
+                <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
+                           Text="A restauração é validada agora e aplicada com segurança no próximo início." />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Border>
 
-        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0,0,0,6">
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsCardStyle}" Margin="0,0,0,6">
           <StackPanel>
-            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Firewall do Windows" />
-            <TextBlock Style="{StaticResource MutedTextStyle}"
-                       Text="A regra permite somente TCP na porta configurada, nos perfis Domínio e Privado, restrita aos IPs cadastrados. O Windows solicitará permissão administrativa." />
-            <Border Margin="0,16,0,0" Padding="13" CornerRadius="8" Background="#14B36B00">
-              <TextBlock Foreground="{DynamicResource WarningBrush}"
-                         Text="Revise os IPs autorizados dos telefones antes de criar a regra. Não use acesso irrestrito (any)." />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+              <Border Width="34" Height="34" CornerRadius="17" Background="#14B36B00"
+                      Margin="0,0,10,0">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Foreground="{DynamicResource WarningBrush}" Text="&#xE72E;" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Firewall do Windows" />
+                <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
+                           Text="Acesso restrito à rede interna" />
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12"
+                       Text="A regra permite TCP somente na porta configurada, nos perfis Domínio e Privado, e apenas para os IPs cadastrados. O Windows solicitará elevação administrativa." />
+            <Border Margin="0,16,0,0" Padding="13" CornerRadius="8"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="28" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Foreground="{DynamicResource WarningBrush}" Text="&#xE7BA;"
+                           VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" Foreground="{DynamicResource WarningBrush}"
+                           FontWeight="SemiBold" FontSize="12"
+                           Text="Revise os IPs autorizados antes de criar a regra. Nunca use acesso irrestrito (any)." />
+              </Grid>
             </Border>
             <WrapPanel Margin="0,16,0,0">
               <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ConfigureFirewallCommand}"
-                      Content="_Configurar firewall" Margin="0,0,8,8" />
-              <Button Command="{Binding RemoveFirewallRuleCommand}" Content="_Remover regra" Margin="0,0,0,8" />
+                      Margin="0,0,8,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Margin="0,0,7,0" />
+                  <AccessText Text="_Configurar firewall" />
+                </StackPanel>
+              </Button>
+              <Button Command="{Binding RemoveFirewallRuleCommand}" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" Margin="0,0,7,0" />
+                  <AccessText Text="_Remover regra" />
+                </StackPanel>
+              </Button>
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -174,8 +334,10 @@
     <StackPanel Grid.Row="2" Margin="0,8,0,0">
       <ProgressBar Height="3" IsIndeterminate="True"
                    Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
-      <TextBlock Foreground="{DynamicResource SuccessBrush}" Text="{Binding StatusMessage}" Margin="0,5,0,0" />
-      <TextBlock Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}" Margin="0,3,0,0" />
+      <TextBlock Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold"
+                 Text="{Binding StatusMessage}" Margin="0,5,0,0" />
+      <TextBlock Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold"
+                 Text="{Binding ErrorMessage}" Margin="0,3,0,0" />
     </StackPanel>
   </Grid>
 </UserControl>

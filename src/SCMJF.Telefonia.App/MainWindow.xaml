@@ -6,13 +6,14 @@
         mc:Ignorable="d"
         Title="SCMJF Telefonia" Width="1360" Height="850" MinWidth="1060" MinHeight="680"
         WindowStartupLocation="CenterScreen" Closing="OnClosing">
-  <Grid>
+  <Grid Background="{DynamicResource AppBackgroundBrush}">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="240" />
+      <ColumnDefinition Width="252" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
-    <Border Grid.Column="0" Background="{DynamicResource DarkBlueBrush}">
+    <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="0,0,1,0">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -20,60 +21,118 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Margin="22,24,18,22">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock FontFamily="Segoe Fluent Icons" FontSize="28" Foreground="White" Text="&#xE717;" Margin="0,0,11,0" />
-            <StackPanel>
-              <TextBlock Foreground="White" FontSize="18" FontWeight="SemiBold" Text="SCMJF Telefonia" />
-              <TextBlock Foreground="#B9D0DE" FontSize="11" Text="Integração Yealink" />
-            </StackPanel>
+        <Grid Margin="20,22,18,24">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="48" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Width="44" Height="44" CornerRadius="12"
+                  Background="{DynamicResource SidebarSelectedBrush}">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                       FontFamily="Segoe MDL2 Assets" FontSize="23" TextWrapping="NoWrap"
+                       Foreground="{DynamicResource SidebarTextBrush}" Text="&#xE717;" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+            <TextBlock Foreground="{DynamicResource SidebarTextBrush}" FontSize="18"
+                       FontWeight="SemiBold" TextWrapping="NoWrap" Text="SCMJF Telefonia" />
+            <TextBlock Foreground="{DynamicResource SidebarMutedTextBrush}" FontSize="12"
+                       Margin="0,3,0,0" TextWrapping="NoWrap" Text="Integração local Yealink" />
           </StackPanel>
-        </StackPanel>
+        </Grid>
 
-        <ItemsControl Grid.Row="1" ItemsSource="{Binding NavigationItems}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Button Style="{StaticResource NavigationButtonStyle}"
-                      Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                      CommandParameter="{Binding}">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock FontFamily="Segoe Fluent Icons" FontSize="18" Width="30" Text="{Binding Glyph}" />
-                  <TextBlock Text="{Binding Title}" />
-                </StackPanel>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <Grid Grid.Row="1">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <TextBlock Margin="24,0,18,8" Foreground="{DynamicResource SidebarMutedTextBrush}"
+                     FontSize="11" FontWeight="SemiBold" TextWrapping="NoWrap"
+                     Text="NAVEGAÇÃO" />
+          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding NavigationItems}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource NavigationButtonStyle}"
+                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                          CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Title}">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" TextWrapping="NoWrap"
+                                 HorizontalAlignment="Left" Text="{Binding Glyph}" />
+                      <TextBlock Grid.Column="1" FontSize="14" TextWrapping="NoWrap" Text="{Binding Title}" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
 
-        <Border Grid.Row="2" Margin="14" Padding="12" CornerRadius="8" Background="#1D4B65">
-          <StackPanel>
-            <StackPanel Orientation="Horizontal">
-              <Ellipse Width="9" Height="9" Fill="{Binding ListenerStatusBrush}" Margin="0,0,8,0" />
-              <TextBlock Foreground="White" FontWeight="SemiBold" Text="{Binding ListenerStatusText}" />
+        <Border Grid.Row="2" Margin="14,12,14,16" Padding="14,12" CornerRadius="9"
+                Background="{DynamicResource SidebarHoverBrush}"
+                BorderBrush="{DynamicResource SidebarSelectedBrush}" BorderThickness="1">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="12" Height="12" CornerRadius="6" Margin="0,3,10,0"
+                    Background="{Binding ListenerStatusBrush}" VerticalAlignment="Top" />
+            <StackPanel Grid.Column="1">
+              <TextBlock Foreground="{DynamicResource SidebarTextBrush}" FontWeight="SemiBold"
+                         TextWrapping="NoWrap" Text="{Binding ListenerStatusText}" />
+              <TextBlock Foreground="{DynamicResource SidebarMutedTextBrush}" FontSize="11"
+                         TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                         ToolTip="{Binding ReceiverAddress}" Text="{Binding ReceiverAddress}" Margin="0,4,0,0" />
             </StackPanel>
-            <TextBlock Foreground="#B9D0DE" FontSize="11" Text="{Binding ReceiverAddress}" Margin="17,4,0,0" />
-          </StackPanel>
+          </Grid>
         </Border>
       </Grid>
     </Border>
 
     <Grid Grid.Column="1" Background="{DynamicResource AppBackgroundBrush}">
       <Grid.RowDefinitions>
-        <RowDefinition Height="52" />
+        <RowDefinition Height="68" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
-      <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-        <Grid Margin="24,0">
-          <TextBlock Text="{Binding CurrentTitle}" FontSize="15" FontWeight="SemiBold" />
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <TextBlock Style="{StaticResource MutedTextStyle}" Text="{Binding CurrentTime}" Margin="0,0,18,0" />
-            <Button Command="{Binding RefreshCommand}" ToolTip="Atualizar dados" Padding="9,5">
-              <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE72C;" FontSize="16" />
+
+      <Border Background="{DynamicResource SurfaceBrush}"
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+        <Grid Margin="28,0">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding CurrentTitle}" FontSize="18" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="NoWrap" />
+            <TextBlock Text="Operação e monitoramento local" FontSize="11" Margin="0,2,0,0"
+                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="NoWrap" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Border Padding="10,7" Margin="0,0,10,0" CornerRadius="6"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding CurrentTime}" TextWrapping="NoWrap" />
+            </Border>
+            <Button Width="42" Height="42" MinHeight="42" Padding="0"
+                    Command="{Binding RefreshCommand}" ToolTip="Atualizar dados"
+                    AutomationProperties.Name="Atualizar dados">
+              <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" FontSize="17"
+                         Foreground="{DynamicResource AccentForegroundBrush}" TextWrapping="NoWrap" />
             </Button>
           </StackPanel>
         </Grid>
       </Border>
-      <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Margin="26,22" />
+
+      <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Margin="28,24" />
     </Grid>
   </Grid>
 </Window>

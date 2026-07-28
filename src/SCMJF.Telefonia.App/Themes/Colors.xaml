@@ -1,25 +1,55 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Color x:Key="InstitutionalBlueColor">#0B5C8E</Color>
-  <Color x:Key="DarkBlueColor">#123B56</Color>
-  <Color x:Key="SuccessColor">#198754</Color>
-  <Color x:Key="DangerColor">#C63D3D</Color>
-  <Color x:Key="LightBackgroundColor">#F5F7FA</Color>
-  <Color x:Key="DarkBackgroundColor">#111820</Color>
+  <!-- Base clara. ThemeService substitui os pincéis semânticos ao alternar o tema. -->
+  <Color x:Key="InstitutionalBlueColor">#075985</Color>
+  <Color x:Key="InstitutionalBlueHoverColor">#064A70</Color>
+  <Color x:Key="InstitutionalBluePressedColor">#043A58</Color>
+  <Color x:Key="AccentForegroundColor">#087A9F</Color>
+  <Color x:Key="DarkBlueColor">#0B2638</Color>
+  <Color x:Key="SuccessColor">#137A4B</Color>
+  <Color x:Key="DangerColor">#B4232D</Color>
+  <Color x:Key="WarningColor">#8A5200</Color>
+  <Color x:Key="LightBackgroundColor">#F2F5F8</Color>
+  <Color x:Key="DarkBackgroundColor">#0E1720</Color>
   <Color x:Key="SurfaceColor">#FFFFFFFF</Color>
-  <Color x:Key="BorderColor">#DCE3E9</Color>
-  <Color x:Key="TextPrimaryColor">#18242C</Color>
-  <Color x:Key="TextSecondaryColor">#5C6B75</Color>
-  <Color x:Key="WarningColor">#B36B00</Color>
+  <Color x:Key="BorderColor">#7A8F9D</Color>
+  <Color x:Key="TextPrimaryColor">#10212D</Color>
+  <Color x:Key="TextSecondaryColor">#465966</Color>
+  <Color x:Key="FocusRingColor">#087A9F</Color>
 
   <SolidColorBrush x:Key="InstitutionalBlueBrush" Color="{StaticResource InstitutionalBlueColor}" />
+  <SolidColorBrush x:Key="AccentForegroundBrush" Color="{StaticResource AccentForegroundColor}" />
+  <SolidColorBrush x:Key="PrimaryActionBrush" Color="{StaticResource InstitutionalBlueColor}" />
+  <SolidColorBrush x:Key="DangerActionBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="ActionTextBrush" Color="#FFFFFFFF" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource InstitutionalBlueHoverColor}" />
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource InstitutionalBluePressedColor}" />
   <SolidColorBrush x:Key="DarkBlueBrush" Color="{StaticResource DarkBlueColor}" />
   <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
   <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+  <SolidColorBrush x:Key="FocusRingBrush" Color="{StaticResource FocusRingColor}" />
+
   <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource LightBackgroundColor}" />
   <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
   <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
   <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
   <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
-  <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+
+  <!-- Superfícies com alpha permanecem distinguíveis sobre fundos claros e escuros. -->
+  <SolidColorBrush x:Key="InfoSurfaceBrush" Color="#26075985" />
+  <SolidColorBrush x:Key="SuccessSurfaceBrush" Color="#26137A4B" />
+  <SolidColorBrush x:Key="DangerSurfaceBrush" Color="#26B4232D" />
+  <SolidColorBrush x:Key="WarningSurfaceBrush" Color="#268A5200" />
+  <SolidColorBrush x:Key="InteractionOverlayBrush" Color="#18075985" />
+  <SolidColorBrush x:Key="PressedOverlayBrush" Color="#26000000" />
+  <SolidColorBrush x:Key="TextSelectionBrush" Color="#800E749F" />
+
+  <!-- A navegação mantém a mesma paleta escura nos dois temas. -->
+  <SolidColorBrush x:Key="SidebarBrush" Color="#0B2638" />
+  <SolidColorBrush x:Key="SidebarHoverBrush" Color="#173D54" />
+  <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#096A9D" />
+  <SolidColorBrush x:Key="SidebarTextBrush" Color="#FFFFFFFF" />
+  <SolidColorBrush x:Key="SidebarSelectedTextBrush" Color="#FFFFFFFF" />
+  <SolidColorBrush x:Key="SidebarMutedTextBrush" Color="#C6DCE8" />
 </ResourceDictionary>

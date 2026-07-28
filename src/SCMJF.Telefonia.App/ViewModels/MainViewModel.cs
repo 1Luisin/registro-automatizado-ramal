@@ -34,6 +34,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         NavigationItems = new ObservableCollection<NavigationItem>(pageList.Select(CreateNavigationItem));
         _currentPage = pageList[0];
+        NavigationItems[0].IsSelected = true;
         _ = UpdateClockAsync(_clockCancellation.Token);
     }
 
@@ -49,6 +50,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (item is null)
         {
             return;
+        }
+
+        foreach (var navigationItem in NavigationItems)
+        {
+            navigationItem.IsSelected = ReferenceEquals(navigationItem, item);
         }
 
         CurrentPage = item.Page;
@@ -72,7 +78,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         "Ligações ativas" => new(page.Title, "\uE717", page),
         "Telefones" => new(page.Title, "\uE8EA", page),
         "Contatos" => new(page.Title, "\uE77B", page),
-        "Diagnóstico" => new(page.Title, "\uE9D9", page),
+        "Diagnóstico" => new(page.Title, "\uE90F", page),
         "Configurações" => new(page.Title, "\uE713", page),
         _ => new(page.Title, "\uE8A5", page)
     };

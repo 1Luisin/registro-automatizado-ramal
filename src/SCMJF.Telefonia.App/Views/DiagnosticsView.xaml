@@ -5,7 +5,23 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              d:DesignHeight="760" d:DesignWidth="1120"
              mc:Ignorable="d">
-  <Grid>
+  <UserControl.Resources>
+    <Style x:Key="DiagnosticMetricCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style x:Key="DiagnosticCountBadgeStyle" TargetType="Border">
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                HorizontalContentAlignment="Stretch" PanningMode="VerticalOnly">
+    <Grid Margin="0,0,8,0">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -29,24 +45,73 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <Border Style="{StaticResource CardStyle}" Margin="0">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Receptor HTTP" />
-          <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,7,0,0" Text="{Binding ListenerStatus}" />
-        </StackPanel>
+      <Border Style="{StaticResource DiagnosticMetricCardStyle}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="48" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="19" Background="#140B5C8E"
+                  HorizontalAlignment="Left">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                       FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE968;" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Text="Receptor HTTP" />
+            <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,5,0,0"
+                       Text="{Binding ListenerStatus}" />
+          </StackPanel>
+        </Grid>
       </Border>
-      <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Endereços IPv4 deste computador" />
-          <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,7,0,0" Text="{Binding LocalIpAddresses}" />
-        </StackPanel>
+
+      <Border Grid.Column="2" Style="{StaticResource DiagnosticMetricCardStyle}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="48" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="19" Background="#140B5C8E"
+                  HorizontalAlignment="Left">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                       FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE701;" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12"
+                       Text="IPv4 deste computador" />
+            <TextBlock FontSize="14" FontWeight="SemiBold" Margin="0,5,0,0"
+                       Text="{Binding LocalIpAddresses}" TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding LocalIpAddresses}" />
+          </StackPanel>
+        </Grid>
       </Border>
-      <Border Grid.Column="4" Style="{StaticResource CardStyle}" Margin="0">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Integridade do banco" />
-          <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,7,0,9" Text="{Binding IntegrityStatus}" />
-          <Button HorizontalAlignment="Left" Command="{Binding CheckIntegrityCommand}" Content="_Verificar agora" />
-        </StackPanel>
+
+      <Border Grid.Column="4" Style="{StaticResource DiagnosticMetricCardStyle}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="48" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="19" Background="#14198754"
+                  HorizontalAlignment="Left">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                       FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource SuccessBrush}" Text="&#xE9D9;" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12"
+                       Text="Integridade do banco" />
+            <TextBlock FontSize="14" FontWeight="SemiBold" Margin="0,5,0,0"
+                       Text="{Binding IntegrityStatus}" TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding IntegrityStatus}" />
+          </StackPanel>
+          <Button Grid.Column="2" Command="{Binding CheckIntegrityCommand}" Padding="10,7"
+                  ToolTip="Verificar integridade agora" AutomationProperties.Name="Verificar integridade agora">
+            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE72C;" />
+          </Button>
+        </Grid>
       </Border>
     </Grid>
 
@@ -57,11 +122,17 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18">
         <StackPanel>
-          <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Simulação pelo pipeline real" />
-          <TextBlock Style="{StaticResource MutedTextStyle}" Margin="0,0,0,12"
-                     Text="Use em sequência para testar uma chamada. Os registros são persistidos como eventos de simulação." />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}"
+                       Text="&#xE768;" Margin="0,0,9,0" />
+            <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0"
+                       Text="Simulação pelo pipeline real" />
+          </StackPanel>
+          <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,0,0,13"
+                     Text="Execute os eventos em sequência. Cada etapa passa pela mesma fila e persistência das chamadas reais." />
           <ItemsControl ItemsSource="{Binding SimulationEvents}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -70,29 +141,79 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button Content="{Binding}" Margin="0,0,8,8"
+                <Button Margin="0,0,8,8"
                         Command="{Binding DataContext.SimulateCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
-                        CommandParameter="{Binding}" />
+                        CommandParameter="{Binding}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11"
+                               Foreground="{DynamicResource InstitutionalBlueBrush}"
+                               Text="&#xE768;" Margin="0,0,7,0" />
+                    <TextBlock Text="{Binding}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
       </Border>
 
-      <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+      <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18">
         <StackPanel>
-          <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Arquivos e suporte" />
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Banco de dados" />
-          <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0,3"
-                   Text="{Binding DatabasePath}" ToolTip="{Binding DatabasePath}" />
-          <TextBlock Style="{StaticResource MutedTextStyle}" Margin="0,8,0,0" Text="Pasta de logs" />
-          <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0,3"
-                   Text="{Binding LogPath}" ToolTip="{Binding LogPath}" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,11">
+            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}"
+                       Text="&#xE838;" Margin="0,0,9,0" />
+            <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0"
+                       Text="Arquivos e suporte" />
+          </StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="30" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="&#xE8F1;" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1">
+              <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Text="Banco de dados" />
+              <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0,3"
+                       FontFamily="Consolas" FontSize="11.5" Text="{Binding DatabasePath}"
+                       ToolTip="{Binding DatabasePath}" />
+            </StackPanel>
+          </Grid>
+          <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="30" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="&#xE8B7;" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1">
+              <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Text="Pasta de logs" />
+              <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0,3"
+                       FontFamily="Consolas" FontSize="11.5" Text="{Binding LogPath}"
+                       ToolTip="{Binding LogPath}" />
+            </StackPanel>
+          </Grid>
           <WrapPanel Margin="0,12,0,0">
-            <Button Command="{Binding OpenDatabaseFolderCommand}" Content="Abrir _dados" Margin="0,0,8,8" />
-            <Button Command="{Binding OpenLogFolderCommand}" Content="Abrir _logs" Margin="0,0,8,8" />
+            <Button Command="{Binding OpenDatabaseFolderCommand}" Margin="0,0,8,8">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE838;" Margin="0,0,7,0" />
+                <AccessText Text="Abrir _dados" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding OpenLogFolderCommand}" Margin="0,0,8,8">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE838;" Margin="0,0,7,0" />
+                <AccessText Text="Abrir _logs" />
+              </StackPanel>
+            </Button>
             <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding GeneratePackageCommand}"
-                    Content="Gerar pacote de _diagnóstico" Margin="0,0,0,8" />
+                    Margin="0,0,0,8">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7B8;" Margin="0,0,7,0" />
+                <AccessText Text="Gerar _pacote" />
+              </StackPanel>
+            </Button>
           </WrapPanel>
         </StackPanel>
       </Border>
@@ -105,22 +226,33 @@
         <RowDefinition Height="*" MinHeight="145" />
       </Grid.RowDefinitions>
 
-      <Border Style="{StaticResource CardStyle}" Margin="0" Padding="0">
+      <Border Style="{StaticResource CardStyle}" Margin="0" Padding="0" ClipToBounds="True">
         <Grid>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
-          <Grid Margin="18,14,18,10">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0" Text="Eventos brutos recentes" />
-              <TextBlock Style="{StaticResource MutedTextStyle}" Margin="9,0,0,0"
-                         Text="{Binding RawEvents.Count, StringFormat=({0})}" />
-            </StackPanel>
-            <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding UnknownOnly}"
-                      Content="Mostrar somente eventos _desconhecidos" />
-          </Grid>
+          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                  Padding="18,13">
+            <Grid>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Foreground="{DynamicResource InstitutionalBlueBrush}"
+                           Text="&#xE81C;" Margin="0,0,8,0" />
+                <TextBlock FontSize="15" FontWeight="SemiBold" Text="Eventos brutos recentes" />
+                <Border Style="{StaticResource DiagnosticCountBadgeStyle}" Margin="9,0,0,0">
+                  <TextBlock FontSize="10" FontWeight="SemiBold"
+                             Text="{Binding RawEvents.Count, StringFormat=({0})}" />
+                </Border>
+              </StackPanel>
+              <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center"
+                        IsChecked="{Binding UnknownOnly}"
+                        Content="Somente eventos _desconhecidos" />
+            </Grid>
+          </Border>
           <DataGrid Grid.Row="1" ItemsSource="{Binding RawEvents}" IsReadOnly="True" BorderThickness="0"
+                    MaxHeight="260" EnableRowVirtualization="True"
+                    Foreground="{DynamicResource TextPrimaryBrush}"
                     SelectionMode="Single" ScrollViewer.CanContentScroll="True">
             <DataGrid.Columns>
               <DataGridTextColumn Header="Recebido em" Binding="{Binding ReceivedLocal, StringFormat={}{0:dd/MM/yyyy HH:mm:ss}}" Width="155" />
@@ -134,18 +266,28 @@
         </Grid>
       </Border>
 
-      <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0" Padding="0">
+      <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0" Padding="0" ClipToBounds="True">
         <Grid>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
-          <StackPanel Orientation="Horizontal" Margin="18,14,18,10">
-            <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0" Text="Tentativas de comando recentes" />
-            <TextBlock Style="{StaticResource MutedTextStyle}" Margin="9,0,0,0"
-                       Text="{Binding CommandAudits.Count, StringFormat=({0})}" />
-          </StackPanel>
+          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                  Padding="18,13">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                         Foreground="{DynamicResource InstitutionalBlueBrush}"
+                         Text="&#xE717;" Margin="0,0,8,0" />
+              <TextBlock FontSize="15" FontWeight="SemiBold" Text="Tentativas de comando recentes" />
+              <Border Style="{StaticResource DiagnosticCountBadgeStyle}" Margin="9,0,0,0">
+                <TextBlock FontSize="10" FontWeight="SemiBold"
+                           Text="{Binding CommandAudits.Count, StringFormat=({0})}" />
+              </Border>
+            </StackPanel>
+          </Border>
           <DataGrid Grid.Row="1" ItemsSource="{Binding CommandAudits}" IsReadOnly="True" BorderThickness="0"
+                    MaxHeight="210" EnableRowVirtualization="True"
+                    Foreground="{DynamicResource TextPrimaryBrush}"
                     SelectionMode="Single" ScrollViewer.CanContentScroll="True">
             <DataGrid.Columns>
               <DataGridTextColumn Header="Solicitado em" Binding="{Binding RequestedLocal, StringFormat={}{0:dd/MM/yyyy HH:mm:ss}}" Width="155" />
@@ -163,8 +305,11 @@
     <StackPanel Grid.Row="4" Margin="0,8,0,0">
       <ProgressBar Height="3" IsIndeterminate="True"
                    Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
-      <TextBlock Foreground="{DynamicResource SuccessBrush}" Text="{Binding StatusMessage}" Margin="0,5,0,0" />
-      <TextBlock Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}" Margin="0,3,0,0" />
+      <TextBlock Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold"
+                 Text="{Binding StatusMessage}" Margin="0,5,0,0" />
+      <TextBlock Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold"
+                 Text="{Binding ErrorMessage}" Margin="0,3,0,0" />
     </StackPanel>
-  </Grid>
+    </Grid>
+  </ScrollViewer>
 </UserControl>

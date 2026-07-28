@@ -4,8 +4,22 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              d:DesignHeight="760" d:DesignWidth="1100"
+             Foreground="{DynamicResource TextPrimaryBrush}"
              mc:Ignorable="d">
-  <Grid>
+  <UserControl.Resources>
+    <Style x:Key="OperationalGridHeaderStyle" TargetType="{x:Type DataGridColumnHeader}">
+      <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="12,0" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                HorizontalContentAlignment="Stretch" PanningMode="VerticalOnly">
+    <Grid Margin="0,0,8,0">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -15,39 +29,56 @@
     </Grid.RowDefinitions>
 
     <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
       <StackPanel>
         <TextBlock Style="{StaticResource PageTitleStyle}" Margin="0,0,0,4" Text="Visão geral" />
         <TextBlock Style="{StaticResource MutedTextStyle}"
                    Text="Acompanhe o receptor, os telefones e as ligações de hoje." />
       </StackPanel>
-      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Top">
-        <Button Command="{Binding TestReceiverCommand}" Content="_Testar receptor" Margin="0,0,8,0" />
+      <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Top">
+        <Button Command="{Binding TestReceiverCommand}" Margin="0,0,8,0" ToolTip="Verificar a saúde do receptor local">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,8,0" Text="&#xE72C;" />
+            <AccessText Text="_Testar receptor" />
+          </StackPanel>
+        </Button>
         <Button Style="{StaticResource PrimaryButtonStyle}"
                 Command="{Binding CopyReceiverAddressCommand}"
-                Content="_Copiar endereço" />
+                ToolTip="Copiar o endereço usado nas Action URLs">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,8,0" Text="&#xE8C8;" />
+            <AccessText Text="_Copiar endereço" />
+          </StackPanel>
+        </Button>
       </StackPanel>
     </Grid>
 
-    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,22,0,16">
+    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,22,0,16" Padding="20,18">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,14,0">
-          <Border.Style>
-            <Style TargetType="Border">
-              <Setter Property="Background" Value="#18C63D3D" />
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding ListenerRunning}" Value="True">
-                  <Setter Property="Background" Value="#18198754" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Border.Style>
+
+        <Grid Width="50" Height="50" Margin="0,0,16,0">
+          <Border CornerRadius="25" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource DangerSurfaceBrush}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ListenerRunning}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+          </Border>
           <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                     FontFamily="Segoe Fluent Icons" FontSize="20" Text="&#xE968;">
+                     FontFamily="Segoe MDL2 Assets" FontSize="21" Text="&#xE968;">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
@@ -59,9 +90,10 @@
               </Style>
             </TextBlock.Style>
           </TextBlock>
-        </Border>
-        <StackPanel Grid.Column="1">
-          <TextBlock FontSize="16" FontWeight="SemiBold">
+        </Grid>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock FontSize="17" FontWeight="SemiBold">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Setter Property="Text" Value="Receptor HTTP indisponível" />
@@ -73,74 +105,206 @@
               </Style>
             </TextBlock.Style>
           </TextBlock>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="{Binding ReceiverAddress}" />
+          <TextBlock Margin="0,4,0,0" FontFamily="Consolas" FontSize="13"
+                     Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ReceiverAddress}" />
+          <TextBlock Margin="0,5,0,0" Style="{StaticResource MutedTextStyle}"
+                     Text="Eventos autorizados são persistidos e processados em segundo plano." />
         </StackPanel>
-        <TextBlock Grid.Column="2" Style="{StaticResource MutedTextStyle}"
-                   Text="Eventos são processados em segundo plano" />
+
+        <Border Grid.Column="2" VerticalAlignment="Center" Margin="20,0,0,0"
+                Padding="12,7" CornerRadius="16"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="Background" Value="{DynamicResource DangerSurfaceBrush}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ListenerRunning}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Margin="0,0,7,0">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="&#xE946;" />
+                  <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ListenerRunning}" Value="True">
+                      <Setter Property="Text" Value="&#xE73E;" />
+                      <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <TextBlock FontSize="12" FontWeight="SemiBold">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="Atenção necessária" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ListenerRunning}" Value="True">
+                      <Setter Property="Text" Value="Operando normalmente" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </StackPanel>
+        </Border>
       </Grid>
     </Border>
 
-    <WrapPanel Grid.Row="2" Margin="0,0,-14,4">
-      <Border Style="{StaticResource CardStyle}" Width="168">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Telefones online" />
-          <TextBlock FontSize="30" FontWeight="SemiBold" Text="{Binding OnlineDevices}" />
-        </StackPanel>
+    <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,-14,4">
+      <Border Style="{StaticResource CardStyle}" MinHeight="108">
+        <Grid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" Text="Telefones online" />
+            <TextBlock Margin="0,6,0,0" FontSize="30" FontWeight="SemiBold" Text="{Binding OnlineDevices}" />
+          </StackPanel>
+          <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  CornerRadius="19" Background="{DynamicResource SuccessSurfaceBrush}">
+            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource SuccessBrush}" Text="&#xE8F0;" />
+          </Border>
+        </Grid>
       </Border>
-      <Border Style="{StaticResource CardStyle}" Width="168">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Em andamento" />
-          <TextBlock FontSize="30" FontWeight="SemiBold" Text="{Binding ActiveCalls}" />
-        </StackPanel>
+      <Border Style="{StaticResource CardStyle}" MinHeight="108">
+        <Grid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" Text="Em andamento" />
+            <TextBlock Margin="0,6,0,0" FontSize="30" FontWeight="SemiBold" Text="{Binding ActiveCalls}" />
+          </StackPanel>
+          <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  CornerRadius="19" Background="{DynamicResource InfoSurfaceBrush}">
+            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE717;" />
+          </Border>
+        </Grid>
       </Border>
-      <Border Style="{StaticResource CardStyle}" Width="168">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Recebidas hoje" />
-          <TextBlock FontSize="30" FontWeight="SemiBold" Text="{Binding IncomingToday}" />
-        </StackPanel>
+      <Border Style="{StaticResource CardStyle}" MinHeight="108">
+        <Grid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" Text="Recebidas hoje" />
+            <TextBlock Margin="0,6,0,0" FontSize="30" FontWeight="SemiBold" Text="{Binding IncomingToday}" />
+          </StackPanel>
+          <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  CornerRadius="19" Background="{DynamicResource InfoSurfaceBrush}">
+            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE77E;" />
+          </Border>
+        </Grid>
       </Border>
-      <Border Style="{StaticResource CardStyle}" Width="168">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Efetuadas hoje" />
-          <TextBlock FontSize="30" FontWeight="SemiBold" Text="{Binding OutgoingToday}" />
-        </StackPanel>
+      <Border Style="{StaticResource CardStyle}" MinHeight="108">
+        <Grid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" Text="Efetuadas hoje" />
+            <TextBlock Margin="0,6,0,0" FontSize="30" FontWeight="SemiBold" Text="{Binding OutgoingToday}" />
+          </StackPanel>
+          <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  CornerRadius="19" Background="{DynamicResource InfoSurfaceBrush}">
+            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE72A;" />
+          </Border>
+        </Grid>
       </Border>
-      <Border Style="{StaticResource CardStyle}" Width="168">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Perdidas hoje" />
-          <TextBlock FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}"
-                     Text="{Binding MissedToday}" />
-        </StackPanel>
+      <Border Style="{StaticResource CardStyle}" MinHeight="108">
+        <Grid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" Text="Perdidas hoje" />
+            <TextBlock Margin="0,6,0,0" FontSize="30" FontWeight="SemiBold"
+                       Foreground="{DynamicResource DangerBrush}" Text="{Binding MissedToday}" />
+          </StackPanel>
+          <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  CornerRadius="19" Background="{DynamicResource DangerSurfaceBrush}">
+            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource DangerBrush}" Text="&#xE711;" />
+          </Border>
+        </Grid>
       </Border>
-      <Border Style="{StaticResource CardStyle}" Width="188">
-        <StackPanel>
-          <TextBlock Style="{StaticResource MutedTextStyle}" Text="Tempo médio para atender" />
-          <TextBlock FontSize="26" FontWeight="SemiBold" Text="{Binding AverageAnswerTime}" />
-        </StackPanel>
+      <Border Style="{StaticResource CardStyle}" MinHeight="108">
+        <Grid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource MutedTextStyle}" Text="Tempo médio para atender" />
+            <TextBlock Margin="0,6,0,0" FontSize="26" FontWeight="SemiBold" Text="{Binding AverageAnswerTime}" />
+          </StackPanel>
+          <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  CornerRadius="19" Background="{DynamicResource WarningSurfaceBrush}">
+            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Foreground="{DynamicResource WarningBrush}" Text="&#xE823;" />
+          </Border>
+        </Grid>
       </Border>
-    </WrapPanel>
+    </UniformGrid>
 
-    <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="0">
+    <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="0" MinHeight="230">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="18,16,18,12"
-                   Text="Últimas ligações" />
-        <DataGrid Grid.Row="1" ItemsSource="{Binding RecentCalls}" BorderThickness="0"
-                  IsReadOnly="True" SelectionMode="Single"
-                  ScrollViewer.CanContentScroll="True">
-          <DataGrid.Columns>
-            <DataGridTextColumn Header="Data e hora" Binding="{Binding LocalDateTime, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Width="150" />
-            <DataGridTextColumn Header="Direção" Binding="{Binding Direction}" Width="100" />
-            <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="*" MinWidth="140" />
-            <DataGridTextColumn Header="Ramal / número" Binding="{Binding RemoteExtension}" Width="125" />
-            <DataGridTextColumn Header="Dispositivo" Binding="{Binding DeviceName}" Width="150" />
-            <DataGridTextColumn Header="Situação" Binding="{Binding Status}" Width="135" />
-            <DataGridTextColumn Header="Duração" Binding="{Binding TotalDuration, Converter={StaticResource DurationDisplayConverter}}" Width="90" />
-          </DataGrid.Columns>
-        </DataGrid>
+
+        <Grid Margin="18,15,18,12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,0,10,0"
+                     Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE81C;" />
+          <StackPanel Grid.Column="1">
+            <TextBlock FontSize="17" FontWeight="SemiBold" Text="Últimas ligações" />
+            <TextBlock Margin="0,3,0,0" Style="{StaticResource MutedTextStyle}" FontSize="12"
+                       Text="Atividade consolidada mais recente" />
+          </StackPanel>
+          <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource MutedTextStyle}"
+                     Text="{Binding RecentCalls.Count, StringFormat={}{0} registro(s)}" />
+        </Grid>
+
+        <Grid Grid.Row="1">
+          <DataGrid ItemsSource="{Binding RecentCalls}" BorderThickness="0"
+                    MaxHeight="250" EnableRowVirtualization="True"
+                    IsReadOnly="True" SelectionMode="Single"
+                    Foreground="{DynamicResource TextPrimaryBrush}"
+                    RowBackground="{DynamicResource SurfaceBrush}"
+                    AlternatingRowBackground="{DynamicResource AppBackgroundBrush}"
+                    AlternationCount="2"
+                    ColumnHeaderStyle="{StaticResource OperationalGridHeaderStyle}"
+                    HorizontalGridLinesBrush="{DynamicResource BorderBrush}"
+                    ScrollViewer.CanContentScroll="True">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Data e hora" Binding="{Binding LocalDateTime, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Width="150" />
+              <DataGridTextColumn Header="Direção" Binding="{Binding Direction}" Width="100" />
+              <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="*" MinWidth="140" />
+              <DataGridTextColumn Header="Ramal / número" Binding="{Binding RemoteExtension}" Width="125" />
+              <DataGridTextColumn Header="Dispositivo" Binding="{Binding DeviceName}" Width="150" />
+              <DataGridTextColumn Header="Situação" Binding="{Binding Status}" Width="135" />
+              <DataGridTextColumn Header="Duração" Binding="{Binding TotalDuration, Converter={StaticResource DurationDisplayConverter}}" Width="90" />
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <Border IsHitTestVisible="False" Background="{DynamicResource SurfaceBrush}" Padding="28">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding RecentCalls.Count}" Value="0">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440">
+              <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="32"
+                         Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE81C;" />
+              <TextBlock HorizontalAlignment="Center" Margin="0,12,0,4" FontSize="16" FontWeight="SemiBold"
+                         Text="Ainda não há ligações registradas" />
+              <TextBlock Style="{StaticResource MutedTextStyle}" TextAlignment="Center"
+                         Text="Os eventos consolidados aparecerão aqui assim que o receptor processar uma chamada." />
+            </StackPanel>
+          </Border>
+        </Grid>
       </Grid>
     </Border>
 
@@ -150,5 +314,6 @@
       <TextBlock Foreground="{DynamicResource SuccessBrush}" Text="{Binding StatusMessage}" Margin="0,5,0,0" />
       <TextBlock Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}" Margin="0,3,0,0" />
     </StackPanel>
-  </Grid>
+    </Grid>
+  </ScrollViewer>
 </UserControl>
