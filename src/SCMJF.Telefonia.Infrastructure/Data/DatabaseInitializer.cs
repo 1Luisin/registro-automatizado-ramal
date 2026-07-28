@@ -10,6 +10,15 @@ public sealed class DatabaseInitializer(
     TimeProvider timeProvider,
     ILogger<DatabaseInitializer> logger) : IDatabaseInitializer
 {
+    private static readonly CallStatus[] ActiveCallStatuses =
+    [
+        CallStatus.Ringing,
+        CallStatus.Dialing,
+        CallStatus.Answered,
+        CallStatus.InProgress,
+        CallStatus.OnHold
+    ];
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
@@ -17,6 +26,18 @@ public sealed class DatabaseInitializer(
         await db.Database.MigrateAsync(cancellationToken);
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
         await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys=ON;", cancellationToken);
+
+        var recoveredCalls = await db.Calls
+            .Where(call => ActiveCallStatuses.Contains(call.Status))
+            .ExecuteUpdateAsync(
+                updates => updates.SetProperty(call => call.Status, CallStatus.Incomplete),
+                cancellationToken);
+        if (recoveredCalls > 0)
+        {
+            logger.LogWarning(
+                "{RecoveredCallCount} chamada(s) herdada(s) da sessão anterior foram marcadas como incompletas",
+                recoveredCalls);
+        }
 
         if (!await db.Devices.AnyAsync(cancellationToken))
         {

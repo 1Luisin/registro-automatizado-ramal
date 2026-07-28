@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -77,6 +78,102 @@ public sealed class TelefoniaFacadeIntegrationTests
         Assert.False(item.CanReject);
     }
 
+    [Theory]
+    [InlineData("ANSWER", "ESTABLISHED")]
+    [InlineData("REJECT", "REJECTED")]
+    [InlineData("END", "TERMINATED")]
+    public async Task SimulationCallCommandsPublishSyntheticEventsWithoutUsingPhysicalService(
+        string command,
+        string expectedEvent)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var call = await fixture.SeedCallAsync(
+            "SIM-persisted-call",
+            1,
+            command == "END" ? CallStatus.InProgress : CallStatus.Ringing,
+            new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero));
+
+        var result = await fixture.Facade.SendCommandAsync(
+            fixture.Device.Id,
+            call.Id,
+            command,
+            cancellationToken: cancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(fixture.CommandService.Requests);
+        var saved = Assert.Single(fixture.EventStore.SavedEvents);
+        var queued = Assert.Single(fixture.EventChannel.EnqueuedEvents);
+        Assert.Same(saved, queued);
+        Assert.Equal(expectedEvent, saved.EventName);
+        Assert.Equal(expectedEvent, saved.RawEventName);
+        Assert.Equal(call.CallId, saved.CallId);
+        Assert.Equal(expectedEvent, Assert.Single(saved.Parameters["evento"]));
+    }
+
+    [Theory]
+    [InlineData("ANSWER", YealinkCommandType.Answer)]
+    [InlineData("REJECT", YealinkCommandType.Reject)]
+    [InlineData("END", YealinkCommandType.End)]
+    public async Task RealCallCommandsContinueUsingPhysicalService(
+        string command,
+        YealinkCommandType expectedCommandType)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var call = await fixture.SeedCallAsync(
+            "real-call",
+            1,
+            CallStatus.InProgress,
+            new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero));
+
+        var result = await fixture.Facade.SendCommandAsync(
+            fixture.Device.Id,
+            call.Id,
+            command,
+            cancellationToken: cancellationToken);
+
+        Assert.True(result.Succeeded);
+        var request = Assert.Single(fixture.CommandService.Requests);
+        Assert.Equal(fixture.Device.Id, request.DeviceId);
+        Assert.Equal(call.Id, request.CallId);
+        Assert.Equal(expectedCommandType, request.CommandType);
+        Assert.Empty(fixture.EventStore.SavedEvents);
+        Assert.Empty(fixture.EventChannel.EnqueuedEvents);
+    }
+
+    [Fact]
+    public async Task NewIncomingSimulationTerminatesPersistedSimulationBeforeCreatingAnother()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var previous = await fixture.SeedCallAsync(
+            "SIM-previous-call",
+            1,
+            CallStatus.Ringing,
+            new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero));
+
+        await fixture.Facade.SimulateAsync("INCOMING", cancellationToken);
+
+        Assert.Collection(
+            fixture.EventStore.SavedEvents,
+            terminated =>
+            {
+                Assert.Equal("TERMINATED", terminated.EventName);
+                Assert.Equal(previous.CallId, terminated.CallId);
+            },
+            incoming =>
+            {
+                Assert.Equal("INCOMING", incoming.EventName);
+                Assert.StartsWith("SIM-", incoming.CallId, StringComparison.Ordinal);
+                Assert.NotEqual(previous.CallId, incoming.CallId);
+            });
+        Assert.Equal(
+            fixture.EventStore.SavedEvents.Select(value => (value.EventName, value.CallId)),
+            fixture.EventChannel.EnqueuedEvents.Select(value => (value.EventName, value.CallId)));
+        Assert.Empty(fixture.CommandService.Requests);
+    }
+
     [Fact]
     public async Task RecentCommandAuditsOmitCommandValueAndSanitizeErrors()
     {
@@ -102,16 +199,25 @@ public sealed class TelefoniaFacadeIntegrationTests
             SqliteConnection connection,
             TestDbContextFactory factory,
             TelefoniaFacade facade,
-            Device device)
+            Device device,
+            RecordingCommandService commandService,
+            RecordingEventStore eventStore,
+            RecordingEventChannel eventChannel)
         {
             _connection = connection;
             _factory = factory;
             Facade = facade;
             Device = device;
+            CommandService = commandService;
+            EventStore = eventStore;
+            EventChannel = eventChannel;
         }
 
         public TelefoniaFacade Facade { get; }
         public Device Device { get; }
+        public RecordingCommandService CommandService { get; }
+        public RecordingEventStore EventStore { get; }
+        public RecordingEventChannel EventChannel { get; }
 
         public static async Task<FacadeFixture> CreateAsync()
         {
@@ -151,22 +257,32 @@ public sealed class TelefoniaFacadeIntegrationTests
             var monitor = new RuntimeTelephonyListenerOptionsMonitor(new TelephonyListenerOptions());
             var listenerConfiguration = new ListenerConfigurationCoordinator(monitor, settings, secrets, devices, listener);
             var notifications = new CallNotificationHub(NullLogger<CallNotificationHub>.Instance);
+            var commandService = new RecordingCommandService();
+            var eventStore = new RecordingEventStore();
+            var eventChannel = new RecordingEventChannel();
             var facade = new TelefoniaFacade(
                 factory,
                 devices,
                 contacts,
                 new YealinkCredentialStore(secrets),
-                new UnsupportedCommandService(),
+                commandService,
                 settings,
                 secrets,
-                new UnsupportedEventStore(),
-                new UnsupportedEventChannel(),
+                eventStore,
+                eventChannel,
                 notifications,
                 listener,
                 listenerConfiguration,
                 TimeProvider.System,
                 NullLogger<TelefoniaFacade>.Instance);
-            return new FacadeFixture(connection, factory, facade, device);
+            return new FacadeFixture(
+                connection,
+                factory,
+                facade,
+                device,
+                commandService,
+                eventStore,
+                eventChannel);
         }
 
         public async Task<Call> SeedCallAsync(
@@ -308,28 +424,59 @@ public sealed class TelefoniaFacadeIntegrationTests
         public Task StopListenerAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    private sealed class UnsupportedCommandService : IYealinkCommandService
+    private sealed class RecordingCommandService : IYealinkCommandService
     {
+        public List<YealinkCommandRequest> Requests { get; } = [];
+
         public Task<YealinkCommandResult> SendAsync(
             YealinkCommandRequest request,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Requests.Add(request);
+            return Task.FromResult(new YealinkCommandResult(
+                true,
+                200,
+                "Comando enviado.",
+                TimeSpan.FromMilliseconds(10)));
+        }
     }
 
-    private sealed class UnsupportedEventStore : IIncomingEventStore
+    private sealed class RecordingEventStore : IIncomingEventStore
     {
+        public List<IncomingTelephonyEvent> SavedEvents { get; } = [];
+
         public ValueTask SaveReceivedAsync(IncomingTelephonyEvent incomingEvent, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            SavedEvents.Add(incomingEvent);
+            return ValueTask.CompletedTask;
+        }
+
         public ValueTask MarkProcessedAsync(Guid incomingEventId, DateTimeOffset processedAtUtc, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => ValueTask.CompletedTask;
+
         public ValueTask MarkFailedAsync(Guid incomingEventId, DateTimeOffset processedAtUtc, string failureCode, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => ValueTask.CompletedTask;
     }
 
-    private sealed class UnsupportedEventChannel : IIncomingEventChannel
+    private sealed class RecordingEventChannel : IIncomingEventChannel
     {
+        public List<IncomingTelephonyEvent> EnqueuedEvents { get; } = [];
+
         public ValueTask EnqueueAsync(IncomingTelephonyEvent incomingEvent, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-        public IAsyncEnumerable<IncomingTelephonyEvent> ReadAllAsync(CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            EnqueuedEvents.Add(incomingEvent);
+            return ValueTask.CompletedTask;
+        }
+
+        public async IAsyncEnumerable<IncomingTelephonyEvent> ReadAllAsync(
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await Task.CompletedTask;
+            yield break;
+        }
     }
 }

@@ -335,7 +335,30 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     {
         var device = await _devices.GetByIdAsync(deviceId, cancellationToken)
             ?? throw new InvalidOperationException("Telefone não encontrado.");
-        var (type, value) = commandType.ToUpperInvariant() switch
+        var normalizedCommand = commandType.Trim().ToUpperInvariant();
+        if (callId is { } selectedCallId && normalizedCommand is "ANSWER" or "REJECT" or "END")
+        {
+            var simulationCallId = await FindSimulationCallIdAsync(deviceId, selectedCallId, cancellationToken);
+            if (simulationCallId is not null)
+            {
+                var simulatedEvent = normalizedCommand switch
+                {
+                    "ANSWER" => "ESTABLISHED",
+                    "REJECT" => "REJECTED",
+                    _ => "TERMINATED"
+                };
+                await PublishSimulationEventAsync(device, simulationCallId, simulatedEvent, cancellationToken);
+                if (simulatedEvent is "REJECTED" or "TERMINATED" &&
+                    string.Equals(_simulationCallId, simulationCallId, StringComparison.Ordinal))
+                {
+                    _simulationCallId = null;
+                }
+
+                return new CommandResult(true, null, "Comando aplicado à chamada simulada.", TimeSpan.Zero);
+            }
+        }
+
+        var (type, value) = normalizedCommand switch
         {
             "ANSWER" => (YealinkCommandType.Answer, device.AnswerCommand),
             "REJECT" => (YealinkCommandType.Reject, device.RejectCommand),
@@ -354,11 +377,48 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         var device = (await _devices.ListEnabledAsync(cancellationToken)).FirstOrDefault()
             ?? throw new InvalidOperationException("Cadastre um telefone antes de simular uma chamada.");
         var normalized = eventName.Trim().ToUpperInvariant();
-        if (normalized == "INCOMING" || string.IsNullOrWhiteSpace(_simulationCallId))
+        var activeSimulationCallId = _simulationCallId ??
+            await FindActiveSimulationCallIdAsync(device.Id, cancellationToken);
+
+        string simulationCallId;
+        if (normalized == "INCOMING")
         {
-            _simulationCallId = $"SIM-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+            if (!string.IsNullOrWhiteSpace(activeSimulationCallId))
+            {
+                await PublishSimulationEventAsync(
+                    device,
+                    activeSimulationCallId,
+                    "TERMINATED",
+                    cancellationToken);
+            }
+
+            simulationCallId = CreateSimulationCallId();
+        }
+        else if (!string.IsNullOrWhiteSpace(activeSimulationCallId))
+        {
+            simulationCallId = activeSimulationCallId;
+        }
+        else if (normalized is "TERMINATED" or "MISSED" or "REJECTED")
+        {
+            throw new InvalidOperationException("Não há uma chamada simulada ativa para encerrar.");
+        }
+        else
+        {
+            simulationCallId = CreateSimulationCallId();
         }
 
+        _simulationCallId = simulationCallId;
+        await PublishSimulationEventAsync(device, simulationCallId, normalized, cancellationToken);
+        if (normalized is "TERMINATED" or "MISSED" or "REJECTED") _simulationCallId = null;
+    }
+
+    private async Task PublishSimulationEventAsync(
+        Device device,
+        string simulationCallId,
+        string eventName,
+        CancellationToken cancellationToken)
+    {
+        var normalized = eventName.Trim().ToUpperInvariant();
         var values = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
         {
             ["evento"] = [normalized],
@@ -370,7 +430,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             ["local"] = [$"sip:{device.LocalExtension}@simulacao.local"],
             ["remote"] = ["sip:2197@simulacao.local"],
             ["nome_remoto"] = ["Arthur (simulação)"],
-            ["call_id"] = [_simulationCallId]
+            ["call_id"] = [simulationCallId]
         };
         var query = "?" + string.Join('&', values.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value[0])}"));
         var incoming = new IncomingTelephonyEvent
@@ -389,7 +449,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             LocalUri = values["local"][0],
             RemoteUri = values["remote"][0],
             RemoteDisplayName = values["nome_remoto"][0],
-            CallId = _simulationCallId,
+            CallId = simulationCallId,
             CallerId = values["nome_remoto"][0],
             QueryString = query,
             Parameters = values,
@@ -397,8 +457,38 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         };
         await _eventStore.SaveReceivedAsync(incoming, cancellationToken);
         await _eventQueue.EnqueueAsync(incoming, cancellationToken);
-        if (normalized is "TERMINATED" or "MISSED" or "REJECTED") _simulationCallId = null;
     }
+
+    private async Task<string?> FindSimulationCallIdAsync(
+        Guid deviceId,
+        Guid callId,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Calls.AsNoTracking()
+            .Where(call => call.Id == callId &&
+                           call.DeviceId == deviceId &&
+                           call.CallId.StartsWith("SIM-"))
+            .Select(call => call.CallId)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<string?> FindActiveSimulationCallIdAsync(
+        Guid deviceId,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Calls.AsNoTracking()
+            .Where(call => call.DeviceId == deviceId &&
+                           call.CallId.StartsWith("SIM-") &&
+                           ActiveStatuses.Contains(call.Status))
+            .OrderByDescending(call => call.LastEventAtUtc ?? call.CreatedAtUtc)
+            .Select(call => call.CallId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private string CreateSimulationCallId()
+        => $"SIM-{_timeProvider.GetUtcNow():yyyyMMddHHmmssfff}-{Guid.NewGuid():N}";
 
     public async Task<IReadOnlyDictionary<string, string>> GenerateYealinkUrlsAsync(Guid deviceId, bool includeToken, CancellationToken cancellationToken = default)
     {
