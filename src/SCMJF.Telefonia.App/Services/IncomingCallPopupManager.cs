@@ -124,6 +124,7 @@ public sealed class IncomingCallPopupManager : IDisposable
     {
         _mainWindow.Show();
         if (_mainWindow.WindowState == WindowState.Minimized) _mainWindow.WindowState = WindowState.Normal;
+        _mainWindow.ScheduleEnsureVisibleOnCurrentMonitor();
         _mainWindow.Activate();
     }
 

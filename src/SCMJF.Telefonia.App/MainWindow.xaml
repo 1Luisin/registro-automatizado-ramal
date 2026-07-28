@@ -4,8 +4,8 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="SCMJF Telefonia" Width="1360" Height="850" MinWidth="1060" MinHeight="680"
-        WindowStartupLocation="CenterScreen" Closing="OnClosing">
+        Title="SCMJF Telefonia" Width="1280" Height="700" MinWidth="1060" MinHeight="680"
+        WindowStartupLocation="Manual" Closing="OnClosing">
   <Grid Background="{DynamicResource AppBackgroundBrush}">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="252" />

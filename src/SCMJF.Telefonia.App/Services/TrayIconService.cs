@@ -122,6 +122,7 @@ public sealed class TrayIconService(
         {
             mainWindow.WindowState = System.Windows.WindowState.Normal;
         }
+        mainWindow.ScheduleEnsureVisibleOnCurrentMonitor();
         mainWindow.Activate();
     }
 
