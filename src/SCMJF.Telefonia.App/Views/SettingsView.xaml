@@ -56,7 +56,7 @@
               Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveCommand}"
               AutomationProperties.Name="Salvar configurações">
         <StackPanel Orientation="Horizontal">
-          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,8,0" />
+          <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74E;" Margin="0,0,8,0" />
           <AccessText Text="_Salvar configurações" />
         </StackPanel>
       </Button>
@@ -81,7 +81,7 @@
               <Border Width="34" Height="34" CornerRadius="17" Background="#140B5C8E"
                       Margin="0,0,10,0">
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Style="{StaticResource IconGlyphStyle}" FontSize="16"
                            Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE968;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
@@ -116,7 +116,7 @@
                     BorderBrush="{DynamicResource InstitutionalBlueBrush}" BorderThickness="1">
               <StackPanel>
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource InstitutionalBlueBrush}"
                              Text="&#xE72E;" Margin="0,0,8,0" />
                   <TextBlock Style="{StaticResource SettingsSectionTitleStyle}" Text="Token dos eventos" />
@@ -162,7 +162,7 @@
                 <Button HorizontalAlignment="Left" Command="{Binding RemoveTokenCommand}"
                         Margin="0,10,0,0">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" Margin="0,0,7,0" />
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74D;" Margin="0,0,7,0" />
                     <AccessText Text="_Remover token" />
                   </StackPanel>
                 </Button>
@@ -177,7 +177,7 @@
               <Border Width="34" Height="34" CornerRadius="17" Background="#140B5C8E"
                       Margin="0,0,10,0">
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Style="{StaticResource IconGlyphStyle}" FontSize="16"
                            Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE713;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
@@ -189,12 +189,12 @@
 
             <CheckBox IsChecked="{Binding StartWithWindows}" Content="Iniciar com o _Windows" />
             <CheckBox IsChecked="{Binding StartMinimized}" Content="Iniciar _minimizado na bandeja" Margin="0,11,0,0" />
-            <CheckBox IsChecked="{Binding MinimizeToTray}" Content="_Minimizar para a bandeja ao fechar" Margin="0,11,0,0" />
+            <CheckBox IsChecked="{Binding MinimizeToTray}" Content="_Minimizar para a bandeja ao minimizar" Margin="0,11,0,0" />
 
             <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                     Margin="0,19,0,17" />
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-              <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+              <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                          Foreground="{DynamicResource InstitutionalBlueBrush}"
                          Text="&#xE7F4;" Margin="0,0,8,0" />
               <TextBlock Style="{StaticResource SettingsSectionTitleStyle}" Text="Avisos de chamada" />
@@ -230,7 +230,7 @@
               <Border Width="34" Height="34" CornerRadius="17" Background="#140B5C8E"
                       Margin="0,0,10,0">
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Style="{StaticResource IconGlyphStyle}" FontSize="16"
                            Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE8F1;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
@@ -263,13 +263,13 @@
               <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding BackupNowCommand}"
                       Margin="0,0,8,8">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,7,0" />
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74E;" Margin="0,0,7,0" />
                   <AccessText Text="_Criar backup agora" />
                 </StackPanel>
               </Button>
               <Button Command="{Binding RestoreBackupCommand}" Margin="0,0,0,8">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72D;" Margin="0,0,7,0" />
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE72D;" Margin="0,0,7,0" />
                   <AccessText Text="_Restaurar backup" />
                 </StackPanel>
               </Button>
@@ -278,7 +278,7 @@
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
               <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14"
+                <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="&#xE946;" Margin="0,0,8,0" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
@@ -294,7 +294,7 @@
               <Border Width="34" Height="34" CornerRadius="17" Background="#14B36B00"
                       Margin="0,0,10,0">
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontFamily="Segoe MDL2 Assets" FontSize="16"
+                           Style="{StaticResource IconGlyphStyle}" FontSize="16"
                            Foreground="{DynamicResource WarningBrush}" Text="&#xE72E;" />
               </Border>
               <StackPanel VerticalAlignment="Center">
@@ -313,7 +313,7 @@
                   <ColumnDefinition Width="28" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                            Foreground="{DynamicResource WarningBrush}" Text="&#xE7BA;"
                            VerticalAlignment="Top" />
                 <TextBlock Grid.Column="1" Foreground="{DynamicResource WarningBrush}"
@@ -325,13 +325,13 @@
               <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ConfigureFirewallCommand}"
                       Margin="0,0,8,8">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Margin="0,0,7,0" />
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE72E;" Margin="0,0,7,0" />
                   <AccessText Text="_Configurar firewall" />
                 </StackPanel>
               </Button>
               <Button Command="{Binding RemoveFirewallRuleCommand}" Margin="0,0,0,8">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" Margin="0,0,7,0" />
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74D;" Margin="0,0,7,0" />
                   <AccessText Text="_Remover regra" />
                 </StackPanel>
               </Button>

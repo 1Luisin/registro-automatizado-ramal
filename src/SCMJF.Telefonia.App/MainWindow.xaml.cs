@@ -24,6 +24,18 @@ public partial class MainWindow : Window
         DpiChanged += (_, _) => ScheduleEnsureVisibleOnCurrentMonitor();
         StateChanged += (_, _) =>
         {
+            var minimizeToTray = DataContext is MainViewModel { MinimizeToTray: true };
+            var lifecycleAction = MainWindowLifecyclePolicy.Evaluate(
+                MainWindowLifecycleTrigger.StateChanged,
+                WindowState,
+                minimizeToTray);
+
+            if (lifecycleAction == MainWindowLifecycleAction.Hide)
+            {
+                Hide();
+                return;
+            }
+
             if (WindowState == WindowState.Normal)
             {
                 ScheduleEnsureVisibleOnCurrentMonitor();
@@ -71,8 +83,13 @@ public partial class MainWindow : Window
 
     public void CloseApplication()
     {
+        if (_allowClose)
+        {
+            return;
+        }
+
         _allowClose = true;
-        Close();
+        Application.Current.Shutdown();
     }
 
     private Rect GetCurrentMonitorWorkArea()
@@ -159,14 +176,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (DataContext is MainViewModel { MinimizeToTray: true })
-        {
-            e.Cancel = true;
-            Hide();
-            return;
-        }
+        var minimizeToTray = DataContext is MainViewModel { MinimizeToTray: true };
+        var lifecycleAction = MainWindowLifecyclePolicy.Evaluate(
+            MainWindowLifecycleTrigger.Closing,
+            WindowState,
+            minimizeToTray);
 
-        _allowClose = true;
-        Application.Current.Shutdown();
+        if (lifecycleAction == MainWindowLifecycleAction.Shutdown)
+        {
+            CloseApplication();
+        }
     }
 }

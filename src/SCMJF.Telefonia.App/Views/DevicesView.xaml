@@ -45,7 +45,7 @@
               Style="{StaticResource PrimaryButtonStyle}" Command="{Binding NewDeviceCommand}"
               AutomationProperties.Name="Cadastrar novo telefone">
         <StackPanel Orientation="Horizontal">
-          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE710;" Margin="0,0,8,0" />
+          <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE710;" Margin="0,0,8,0" />
           <AccessText Text="_Novo telefone" />
         </StackPanel>
       </Button>
@@ -71,7 +71,7 @@
                 <Border Width="32" Height="32" CornerRadius="16" Background="#140B5C8E"
                         Margin="0,0,10,0">
                   <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                             FontFamily="Segoe MDL2 Assets" FontSize="15"
+                             Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE717;" />
                 </Border>
                 <StackPanel VerticalAlignment="Center">
@@ -135,7 +135,7 @@
                   </Style.Triggers>
                 </Style>
               </StackPanel.Style>
-              <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="34"
+              <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="32"
                          Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE717;" />
               <TextBlock HorizontalAlignment="Center" Margin="0,12,0,4" FontSize="16"
                          FontWeight="SemiBold" Text="Nenhum telefone cadastrado" />
@@ -160,7 +160,7 @@
                 <Border Width="32" Height="32" CornerRadius="16" Background="#140B5C8E"
                         Margin="0,0,10,0">
                   <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                             FontFamily="Segoe MDL2 Assets" FontSize="15"
+                             Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE70F;" />
                 </Border>
                 <StackPanel VerticalAlignment="Center">
@@ -200,7 +200,7 @@
               <Border Style="{StaticResource DeviceSectionPanelStyle}">
                 <StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                                Foreground="{DynamicResource InstitutionalBlueBrush}"
                                Text="&#xE77B;" Margin="0,0,8,0" />
                     <TextBlock Style="{StaticResource DeviceSectionTitleStyle}" Text="Identificação" />
@@ -241,7 +241,7 @@
               <Border Style="{StaticResource DeviceSectionPanelStyle}">
                 <StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                                Foreground="{DynamicResource InstitutionalBlueBrush}"
                                Text="&#xE968;" Margin="0,0,8,0" />
                     <TextBlock Style="{StaticResource DeviceSectionTitleStyle}" Text="Rede e origem confiável" />
@@ -273,7 +273,7 @@
               <Border Style="{StaticResource DeviceSectionPanelStyle}">
                 <StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                                Foreground="{DynamicResource InstitutionalBlueBrush}"
                                Text="&#xE8A5;" Margin="0,0,8,0" />
                     <TextBlock Style="{StaticResource DeviceSectionTitleStyle}" Text="Comandos Action URI" />
@@ -332,7 +332,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="20"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="20"
                              Foreground="{DynamicResource InstitutionalBlueBrush}"
                              Text="&#xE72E;" VerticalAlignment="Top" />
                   <StackPanel Grid.Column="1" Margin="0,0,14,0">
@@ -354,13 +354,13 @@
                   <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,12,0,0">
                     <Button Command="{Binding UpdateCredentialCommand}" Margin="0,0,7,0">
                       <StackPanel Orientation="Horizontal">
-                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE70F;" Margin="0,0,7,0" />
+                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE70F;" Margin="0,0,7,0" />
                         <AccessText Text="_Atualizar" />
                       </StackPanel>
                     </Button>
                     <Button Command="{Binding RemoveCredentialCommand}">
                       <StackPanel Orientation="Horizontal">
-                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" Margin="0,0,7,0" />
+                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74D;" Margin="0,0,7,0" />
                         <AccessText Text="_Remover" />
                       </StackPanel>
                     </Button>
@@ -372,25 +372,25 @@
               <WrapPanel>
                 <Button Command="{Binding TestConnectionCommand}" Margin="0,0,8,8">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE73E;" Margin="0,0,7,0" />
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE73E;" Margin="0,0,7,0" />
                     <AccessText Text="Testar _conexão / OK" />
                   </StackPanel>
                 </Button>
                 <Button Command="{Binding TestSpeakerCommand}" Margin="0,0,8,8">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE767;" Margin="0,0,7,0" />
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE767;" Margin="0,0,7,0" />
                     <AccessText Text="Testar _SPEAKER" />
                   </StackPanel>
                 </Button>
                 <Button Command="{Binding TestRejectAlternativeCommand}" Margin="0,0,8,8">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE711;" Margin="0,0,7,0" />
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE711;" Margin="0,0,7,0" />
                     <AccessText Text="Testar recusa com _X" />
                   </StackPanel>
                 </Button>
                 <Button Command="{Binding ShowUrlsCommand}" Margin="0,0,0,8">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" Margin="0,0,7,0" />
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A5;" Margin="0,0,7,0" />
                     <AccessText Text="Ver _URLs Yealink" />
                   </StackPanel>
                 </Button>
@@ -406,7 +406,7 @@
                     <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="12"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Text="&#xE916;" Margin="0,0,6,0" />
                     <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
@@ -416,13 +416,13 @@
                     <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveCommand}"
                             Margin="0,0,8,0">
                       <StackPanel Orientation="Horizontal">
-                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74E;" Margin="0,0,8,0" />
                         <AccessText Text="_Salvar telefone" />
                       </StackPanel>
                     </Button>
                     <Button Command="{Binding DeactivateCommand}">
                       <StackPanel Orientation="Horizontal">
-                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE711;" Margin="0,0,7,0" />
+                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE711;" Margin="0,0,7,0" />
                         <AccessText Text="_Desativar" />
                       </StackPanel>
                     </Button>

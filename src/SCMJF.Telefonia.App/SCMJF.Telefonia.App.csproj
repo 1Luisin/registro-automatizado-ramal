@@ -11,13 +11,18 @@
     <Company>Santa Casa de Misericórdia de Juiz de Fora</Company>
     <Description>Integração local com telefones IP Yealink</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Assets\SCMJF.Telefonia.ico</ApplicationIcon>
+    <!-- WPF owns process DPI through app.manifest; WinForms is used only by NotifyIcon. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\SCMJF.Telefonia.ico" />
+  </ItemGroup>
   <ItemGroup>
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />

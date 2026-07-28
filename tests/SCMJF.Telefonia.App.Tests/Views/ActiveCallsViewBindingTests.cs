@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using SCMJF.Telefonia.App.Services;
@@ -69,6 +70,8 @@ public sealed class ActiveCallsViewBindingTests
                 AssertDialogUsesTheme(
                     new CallDetailsWindow(CreateCallDetails()),
                     expectedBackground);
+                AssertIconGlyphRendering(application);
+                AssertDatePickerTextAreaIsTransparent(application);
             }
             finally
             {
@@ -87,6 +90,56 @@ public sealed class ActiveCallsViewBindingTests
         Assert.Same(expectedBackground, root.Background);
         Assert.Equal(WindowStartupLocation.Manual, window.WindowStartupLocation);
         Assert.False(window.ShowInTaskbar);
+    }
+
+    private static void AssertIconGlyphRendering(Application application)
+    {
+        var glyph = new TextBlock
+        {
+            Style = Assert.IsType<Style>(application.FindResource("IconGlyphStyle")),
+            Text = ""
+        };
+
+        Assert.Equal("Segoe MDL2 Assets", glyph.FontFamily.Source);
+        Assert.Equal(System.Windows.Media.TextRenderingMode.Grayscale,
+            System.Windows.Media.TextOptions.GetTextRenderingMode(glyph));
+        Assert.Equal(System.Windows.Media.TextFormattingMode.Display,
+            System.Windows.Media.TextOptions.GetTextFormattingMode(glyph));
+        Assert.Equal(System.Windows.Media.TextHintingMode.Fixed,
+            System.Windows.Media.TextOptions.GetTextHintingMode(glyph));
+        Assert.True(glyph.UseLayoutRounding);
+        Assert.True(glyph.SnapsToDevicePixels);
+        Assert.Equal(TextWrapping.NoWrap, glyph.TextWrapping);
+    }
+
+    private static void AssertDatePickerTextAreaIsTransparent(Application application)
+    {
+        var datePicker = new DatePicker
+        {
+            Style = Assert.IsType<Style>(application.FindResource(typeof(DatePicker))),
+            SelectedDate = new DateTime(2026, 7, 28),
+            Width = 160,
+            Height = 40
+        };
+
+        datePicker.Measure(new Size(160, 40));
+        datePicker.Arrange(new Rect(0, 0, 160, 40));
+        datePicker.ApplyTemplate();
+        datePicker.UpdateLayout();
+
+        var textBox = Assert.IsType<DatePickerTextBox>(
+            datePicker.Template.FindName("PART_TextBox", datePicker));
+        textBox.ApplyTemplate();
+
+        Assert.Equal(new Thickness(0), textBox.BorderThickness);
+        Assert.Equal(0, Assert.IsType<System.Windows.Media.SolidColorBrush>(
+            textBox.Background).Color.A);
+
+        var contentHost = Assert.IsType<ScrollViewer>(
+            textBox.Template.FindName("PART_ContentHost", textBox));
+        Assert.Equal(new Thickness(0), contentHost.BorderThickness);
+        Assert.Equal(0, Assert.IsType<System.Windows.Media.SolidColorBrush>(
+            contentHost.Background).Color.A);
     }
 
     private static CallDetailsModel CreateCallDetails()

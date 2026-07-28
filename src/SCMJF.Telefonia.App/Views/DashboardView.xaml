@@ -41,7 +41,7 @@
       <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Top">
         <Button Command="{Binding TestReceiverCommand}" Margin="0,0,8,0" ToolTip="Verificar a saúde do receptor local">
           <StackPanel Orientation="Horizontal">
-            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,8,0" Text="&#xE72C;" />
+            <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Margin="0,0,8,0" Text="&#xE72C;" />
             <AccessText Text="_Testar receptor" />
           </StackPanel>
         </Button>
@@ -49,7 +49,7 @@
                 Command="{Binding CopyReceiverAddressCommand}"
                 ToolTip="Copiar o endereço usado nas Action URLs">
           <StackPanel Orientation="Horizontal">
-            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,8,0" Text="&#xE8C8;" />
+            <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Margin="0,0,8,0" Text="&#xE8C8;" />
             <AccessText Text="_Copiar endereço" />
           </StackPanel>
         </Button>
@@ -78,9 +78,9 @@
             </Border.Style>
           </Border>
           <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                     FontFamily="Segoe MDL2 Assets" FontSize="21" Text="&#xE968;">
+                     FontSize="20" Text="&#xE968;">
             <TextBlock.Style>
-              <Style TargetType="TextBlock">
+              <Style TargetType="TextBlock" BasedOn="{StaticResource IconGlyphStyle}">
                 <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding ListenerRunning}" Value="True">
@@ -125,9 +125,9 @@
             </Style>
           </Border.Style>
           <StackPanel Orientation="Horizontal">
-            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Margin="0,0,7,0">
+            <TextBlock FontSize="12" Margin="0,0,7,0">
               <TextBlock.Style>
-                <Style TargetType="TextBlock">
+                <Style TargetType="TextBlock" BasedOn="{StaticResource IconGlyphStyle}">
                   <Setter Property="Text" Value="&#xE946;" />
                   <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                   <Style.Triggers>
@@ -165,7 +165,7 @@
           </StackPanel>
           <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
                   CornerRadius="19" Background="{DynamicResource SuccessSurfaceBrush}">
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource SuccessBrush}" Text="&#xE8F0;" />
           </Border>
         </Grid>
@@ -178,7 +178,7 @@
           </StackPanel>
           <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
                   CornerRadius="19" Background="{DynamicResource InfoSurfaceBrush}">
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE717;" />
           </Border>
         </Grid>
@@ -191,7 +191,7 @@
           </StackPanel>
           <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
                   CornerRadius="19" Background="{DynamicResource InfoSurfaceBrush}">
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE77E;" />
           </Border>
         </Grid>
@@ -204,7 +204,7 @@
           </StackPanel>
           <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
                   CornerRadius="19" Background="{DynamicResource InfoSurfaceBrush}">
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE72A;" />
           </Border>
         </Grid>
@@ -218,7 +218,7 @@
           </StackPanel>
           <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
                   CornerRadius="19" Background="{DynamicResource DangerSurfaceBrush}">
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource DangerBrush}" Text="&#xE711;" />
           </Border>
         </Grid>
@@ -231,7 +231,7 @@
           </StackPanel>
           <Border Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
                   CornerRadius="19" Background="{DynamicResource WarningSurfaceBrush}">
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource WarningBrush}" Text="&#xE823;" />
           </Border>
         </Grid>
@@ -251,7 +251,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,0,10,0"
+          <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Margin="0,0,10,0"
                      Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE81C;" />
           <StackPanel Grid.Column="1">
             <TextBlock FontSize="17" FontWeight="SemiBold" Text="Últimas ligações" />
@@ -296,7 +296,7 @@
               </Style>
             </Border.Style>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440">
-              <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="32"
+              <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="32"
                          Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE81C;" />
               <TextBlock HorizontalAlignment="Center" Margin="0,12,0,4" FontSize="16" FontWeight="SemiBold"
                          Text="Ainda não há ligações registradas" />

@@ -55,7 +55,7 @@
           <Border Width="38" Height="38" CornerRadius="19" Background="#140B5C8E"
                   HorizontalAlignment="Left">
             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                       FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE968;" />
           </Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -75,7 +75,7 @@
           <Border Width="38" Height="38" CornerRadius="19" Background="#140B5C8E"
                   HorizontalAlignment="Left">
             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                       FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE701;" />
           </Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -98,7 +98,7 @@
           <Border Width="38" Height="38" CornerRadius="19" Background="#14198754"
                   HorizontalAlignment="Left">
             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                       FontFamily="Segoe MDL2 Assets" FontSize="17"
+                       Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource SuccessBrush}" Text="&#xE9D9;" />
           </Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
@@ -110,7 +110,7 @@
           </StackPanel>
           <Button Grid.Column="2" Command="{Binding CheckIntegrityCommand}" Padding="10,7"
                   ToolTip="Verificar integridade agora" AutomationProperties.Name="Verificar integridade agora">
-            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE72C;" />
+            <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Text="&#xE72C;" />
           </Button>
         </Grid>
       </Border>
@@ -126,7 +126,7 @@
       <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18">
         <StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}"
                        Text="&#xE768;" Margin="0,0,9,0" />
             <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0"
@@ -146,7 +146,7 @@
                         Command="{Binding DataContext.SimulateCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                         CommandParameter="{Binding}">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="12"
                                Foreground="{DynamicResource InstitutionalBlueBrush}"
                                Text="&#xE768;" Margin="0,0,7,0" />
                     <TextBlock Text="{Binding}" FontWeight="SemiBold" />
@@ -161,7 +161,7 @@
       <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18">
         <StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,11">
-            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17"
+            <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}"
                        Text="&#xE838;" Margin="0,0,9,0" />
             <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0"
@@ -172,7 +172,7 @@
               <ColumnDefinition Width="30" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextSecondaryBrush}"
+            <TextBlock Style="{StaticResource IconGlyphStyle}" Foreground="{DynamicResource TextSecondaryBrush}"
                        Text="&#xE8F1;" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1">
               <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Text="Banco de dados" />
@@ -188,7 +188,7 @@
               <ColumnDefinition Width="30" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextSecondaryBrush}"
+            <TextBlock Style="{StaticResource IconGlyphStyle}" Foreground="{DynamicResource TextSecondaryBrush}"
                        Text="&#xE8B7;" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1">
               <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Text="Pasta de logs" />
@@ -202,20 +202,20 @@
           <WrapPanel Margin="0,12,0,0">
             <Button Command="{Binding OpenDatabaseFolderCommand}" Margin="0,0,8,8">
               <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE838;" Margin="0,0,7,0" />
+                <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE838;" Margin="0,0,7,0" />
                 <AccessText Text="Abrir _dados" />
               </StackPanel>
             </Button>
             <Button Command="{Binding OpenLogFolderCommand}" Margin="0,0,8,8">
               <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE838;" Margin="0,0,7,0" />
+                <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE838;" Margin="0,0,7,0" />
                 <AccessText Text="Abrir _logs" />
               </StackPanel>
             </Button>
             <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding GeneratePackageCommand}"
                     Margin="0,0,0,8">
               <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7B8;" Margin="0,0,7,0" />
+                <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE7B8;" Margin="0,0,7,0" />
                 <AccessText Text="Gerar _pacote" />
               </StackPanel>
             </Button>
@@ -241,7 +241,7 @@
                   Padding="18,13">
             <Grid>
               <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                            Foreground="{DynamicResource InstitutionalBlueBrush}"
                            Text="&#xE81C;" Margin="0,0,8,0" />
                 <TextBlock FontSize="15" FontWeight="SemiBold" Text="Eventos brutos recentes" />
@@ -280,7 +280,7 @@
           <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
                   Padding="18,13">
             <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+              <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                          Foreground="{DynamicResource InstitutionalBlueBrush}"
                          Text="&#xE717;" Margin="0,0,8,0" />
               <TextBlock FontSize="15" FontWeight="SemiBold" Text="Tentativas de comando recentes" />

@@ -16,6 +16,7 @@ public sealed class TrayIconService(
     private readonly Forms.ToolStripMenuItem _listenerStatus = new();
     private readonly Forms.ToolStripMenuItem _recentCalls = new("Últimas chamadas");
     private readonly Forms.ToolStripMenuItem _pauseNotifications = new();
+    private Drawing.Icon? _applicationIcon;
     private bool _initialized;
 
     public void Initialize()
@@ -36,7 +37,8 @@ public sealed class TrayIconService(
         menu.Items.Add("Sair", null, (_, _) => ExitApplication());
         menu.Opening += OnMenuOpening;
 
-        _icon.Icon = Drawing.SystemIcons.Application;
+        _applicationIcon = LoadApplicationIcon();
+        _icon.Icon = _applicationIcon;
         _icon.Text = "SCMJF Telefonia";
         _icon.Visible = true;
         _icon.ContextMenuStrip = menu;
@@ -129,12 +131,55 @@ public sealed class TrayIconService(
     private void ExitApplication()
     {
         mainWindow.CloseApplication();
-        System.Windows.Application.Current.Shutdown();
+    }
+
+    private static Drawing.Icon LoadApplicationIcon()
+    {
+        try
+        {
+            var resourceUri = new Uri(
+                "pack://application:,,,/SCMJF.Telefonia;component/Assets/SCMJF.Telefonia.ico",
+                UriKind.Absolute);
+            var resource = System.Windows.Application.GetResourceStream(resourceUri);
+            if (resource is not null)
+            {
+                using (resource.Stream)
+                using (var icon = new Drawing.Icon(resource.Stream))
+                {
+                    return (Drawing.Icon)icon.Clone();
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // A extração do executável abaixo mantém a bandeja funcional se o recurso falhar.
+        }
+
+        try
+        {
+            var executablePath = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(executablePath))
+            {
+                using var icon = Drawing.Icon.ExtractAssociatedIcon(executablePath);
+                if (icon is not null)
+                {
+                    return (Drawing.Icon)icon.Clone();
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // O ícone do sistema é o último fallback e não pertence a este serviço.
+        }
+
+        return (Drawing.Icon)Drawing.SystemIcons.Application.Clone();
     }
 
     public void Dispose()
     {
         _icon.Visible = false;
         _icon.Dispose();
+        _applicationIcon?.Dispose();
+        _applicationIcon = null;
     }
 }

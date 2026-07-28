@@ -36,6 +36,7 @@ AllowNoIcons=yes
 Uninstallable=yes
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
+SetupIconFile=..\src\SCMJF.Telefonia.App\Assets\SCMJF.Telefonia.ico
 OutputDir={#OutputDir}
 OutputBaseFilename=SCMJF-Telefonia-Setup
 Compression=lzma2

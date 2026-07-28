@@ -44,7 +44,7 @@
         <Border Width="50" Height="50" CornerRadius="25" Background="#160B5C8E"
                 HorizontalAlignment="Left">
           <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                     FontFamily="Segoe MDL2 Assets" FontSize="23"
+                     Style="{StaticResource IconGlyphStyle}" FontSize="24"
                      Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE717;" />
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -67,7 +67,7 @@
           <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold"
                      Text="{Binding Summary.LocalDateTime, StringFormat={}{0:dd/MM/yyyy HH:mm:ss}}" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0">
-            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12"
+            <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE7F4;"
                        Margin="0,0,6,0" />
             <TextBlock Style="{StaticResource MutedTextStyle}" Text="{Binding Summary.DeviceName}" />
@@ -80,14 +80,14 @@
       <TabItem>
         <TabItem.Header>
           <StackPanel Orientation="Horizontal">
-            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D2;" Margin="0,0,7,0" />
+            <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE9D2;" Margin="0,0,7,0" />
             <TextBlock Text="Resumo" />
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,16,4,4">
           <StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-              <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17"
+              <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                          Foreground="{DynamicResource InstitutionalBlueBrush}"
                          Text="&#xE916;" Margin="0,0,9,0" />
               <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0"
@@ -97,7 +97,7 @@
             <UniformGrid Columns="5" Margin="0,0,-10,2">
               <Border Style="{StaticResource CardStyle}" Margin="0,0,10,10" Padding="15">
                 <StackPanel>
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE121;" />
                   <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,7,0,0"
                              Text="Tempo tocando" />
@@ -107,7 +107,7 @@
               </Border>
               <Border Style="{StaticResource CardStyle}" Margin="0,0,10,10" Padding="15">
                 <StackPanel>
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource SuccessBrush}" Text="&#xE8EA;" />
                   <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,7,0,0"
                              Text="Conectado" />
@@ -117,7 +117,7 @@
               </Border>
               <Border Style="{StaticResource CardStyle}" Margin="0,0,10,10" Padding="15">
                 <StackPanel>
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource WarningBrush}" Text="&#xE769;" />
                   <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,7,0,0"
                              Text="Em espera" />
@@ -127,7 +127,7 @@
               </Border>
               <Border Style="{StaticResource CardStyle}" Margin="0,0,10,10" Padding="15">
                 <StackPanel>
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE8D4;" />
                   <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,7,0,0"
                              Text="Conversado" />
@@ -137,7 +137,7 @@
               </Border>
               <Border Style="{StaticResource CardStyle}" Margin="0,0,10,10" Padding="15">
                 <StackPanel>
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                              Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE823;" />
                   <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,7,0,0"
                              Text="Duração total" />
@@ -156,7 +156,7 @@
               <Border Style="{StaticResource CardStyle}" Margin="0" Padding="18">
                 <StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                                Foreground="{DynamicResource InstitutionalBlueBrush}"
                                Text="&#xE787;" Margin="0,0,8,0" />
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0" Text="Horários" />
@@ -187,7 +187,7 @@
               <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0" Padding="18">
                 <StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                                Foreground="{DynamicResource InstitutionalBlueBrush}"
                                Text="&#xE7F4;" Margin="0,0,8,0" />
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0" Text="Dispositivo" />
@@ -220,7 +220,7 @@
               <StackPanel>
                 <Grid Margin="0,0,0,11">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16"
+                    <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16"
                                Foreground="{DynamicResource InstitutionalBlueBrush}"
                                Text="&#xE8A5;" Margin="0,0,8,0" />
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Margin="0"
@@ -260,7 +260,7 @@
       <TabItem>
         <TabItem.Header>
           <StackPanel Orientation="Horizontal">
-            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE81C;" Margin="0,0,7,0" />
+            <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE81C;" Margin="0,0,7,0" />
             <TextBlock Text="Linha do tempo" />
           </StackPanel>
         </TabItem.Header>
@@ -282,7 +282,7 @@
       <TabItem>
         <TabItem.Header>
           <StackPanel Orientation="Horizontal">
-            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE717;" Margin="0,0,7,0" />
+            <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE717;" Margin="0,0,7,0" />
             <TextBlock Text="Comandos enviados" />
           </StackPanel>
         </TabItem.Header>
@@ -311,7 +311,7 @@
                 </Style.Triggers>
               </Style>
             </StackPanel.Style>
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="34"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="32"
                        Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE717;" />
             <TextBlock HorizontalAlignment="Center" Margin="0,10,0,0"
                        Style="{StaticResource MutedTextStyle}" TextAlignment="Center"
@@ -325,7 +325,7 @@
             BorderThickness="0,1,0,0" Padding="22,14">
       <Button HorizontalAlignment="Right" IsCancel="True" MinWidth="104">
         <StackPanel Orientation="Horizontal">
-          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE711;" Margin="0,0,7,0" />
+          <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE711;" Margin="0,0,7,0" />
           <AccessText Text="_Fechar" />
         </StackPanel>
       </Button>

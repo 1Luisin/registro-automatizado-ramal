@@ -6,12 +6,15 @@
     <Setter Property="FontSize" Value="14" />
     <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
     <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+    <Setter Property="UseLayoutRounding" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
     <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style x:Key="AppDialogWindowStyle" TargetType="Window"
          BasedOn="{StaticResource {x:Type Window}}">
+    <Setter Property="Icon" Value="/SCMJF.Telefonia;component/Assets/SCMJF.Telefonia.ico" />
     <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="ShowInTaskbar" Value="False" />
@@ -24,6 +27,8 @@
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
     <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+    <Setter Property="UseLayoutRounding" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
   </Style>
 
   <Style TargetType="TextBlock">
@@ -31,6 +36,19 @@
             Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Glifos vetoriais: escala alinhada a pixels e antialiasing apropriado para line art. -->
+  <Style x:Key="IconGlyphStyle" TargetType="TextBlock"
+         BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+    <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+    <Setter Property="TextOptions.TextHintingMode" Value="Fixed" />
+    <Setter Property="UseLayoutRounding" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
   </Style>
 
   <Style TargetType="Label">
@@ -278,7 +296,7 @@
                               TextElement.Foreground="{TemplateBinding Foreground}"
                               IsHitTestVisible="False" />
             <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0"
-                       FontFamily="Segoe MDL2 Assets" FontSize="12"
+                       Style="{StaticResource IconGlyphStyle}" FontSize="12"
                        Foreground="{TemplateBinding Foreground}" Text="&#xE70D;"
                        IsHitTestVisible="False" TextWrapping="NoWrap" />
             <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding ElementName=Root}"
@@ -352,6 +370,40 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="10,0,4,0" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentForegroundBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource TextSelectionBrush}" />
+    <Setter Property="SelectionTextBrush" Value="White" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="DatePickerTextBox">
+          <Grid Background="Transparent" SnapsToDevicePixels="True">
+            <ScrollViewer x:Name="PART_ContentHost"
+                          Margin="{TemplateBinding Padding}"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          VerticalAlignment="Stretch"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <ContentControl x:Name="PART_Watermark"
+                            Margin="{TemplateBinding Padding}"
+                            Padding="0"
+                            IsHitTestVisible="False"
+                            Focusable="False"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Visibility="Collapsed" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Text" Value="">
+              <Setter TargetName="PART_Watermark" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.48" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style x:Key="DatePickerButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -517,7 +569,7 @@
                         HorizontalAlignment="Left" Focusable="False"
                         Style="{StaticResource CalendarNavigationButtonStyle}"
                         AutomationProperties.Name="Período anterior">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="12"
                              Text="&#xE76B;" TextWrapping="NoWrap" />
                 </Button>
                 <Button x:Name="PART_HeaderButton" Grid.Column="1" MinWidth="138"
@@ -527,7 +579,7 @@
                         HorizontalAlignment="Right" Focusable="False"
                         Style="{StaticResource CalendarNavigationButtonStyle}"
                         AutomationProperties.Name="Próximo período">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="12"
                              Text="&#xE76C;" TextWrapping="NoWrap" />
                 </Button>
 
@@ -632,7 +684,7 @@
                 <Button x:Name="PART_Button" Grid.Column="1" Focusable="False"
                         Style="{StaticResource DatePickerButtonStyle}"
                         AutomationProperties.Name="Abrir calendário">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE787;"
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Text="&#xE787;"
                              Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="NoWrap" />
                 </Button>
               </Grid>
@@ -680,7 +732,7 @@
                     Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5"
                     VerticalAlignment="Center">
-              <TextBlock x:Name="CheckGlyph" FontFamily="Segoe MDL2 Assets" FontSize="12"
+              <TextBlock x:Name="CheckGlyph" Style="{StaticResource IconGlyphStyle}" FontSize="12"
                          Text="&#xE73E;" TextWrapping="NoWrap" Foreground="{DynamicResource ActionTextBrush}"
                          HorizontalAlignment="Center" VerticalAlignment="Center"
                          Visibility="Collapsed" />

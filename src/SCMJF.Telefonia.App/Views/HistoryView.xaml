@@ -46,7 +46,7 @@
       <Button Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top"
               Command="{Binding ExportCsvCommand}" ToolTip="Exportar os resultados filtrados em UTF-8">
         <StackPanel Orientation="Horizontal">
-          <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,8,0" Text="&#xE74E;" />
+          <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Margin="0,0,8,0" Text="&#xE74E;" />
           <AccessText Text="_Exportar CSV" />
         </StackPanel>
       </Button>
@@ -68,7 +68,7 @@
           </Grid.ColumnDefinitions>
           <Border Width="34" Height="34" CornerRadius="17" Margin="0,0,11,0"
                   Background="{DynamicResource InfoSurfaceBrush}">
-            <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="15"
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="16"
                        Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE71C;" />
           </Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -134,13 +134,13 @@
           <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
             <Button Command="{Binding ClearFiltersCommand}" Margin="0,0,8,0">
               <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,7,0" Text="&#xE894;" />
+                <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Margin="0,0,7,0" Text="&#xE894;" />
                 <AccessText Text="_Limpar filtros" />
               </StackPanel>
             </Button>
             <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SearchCommand}" IsDefault="True">
               <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,7,0" Text="&#xE721;" />
+                <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Margin="0,0,7,0" Text="&#xE721;" />
                 <AccessText Text="_Pesquisar" />
               </StackPanel>
             </Button>
@@ -163,7 +163,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,0,10,0"
+          <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="16" Margin="0,0,10,0"
                      Foreground="{DynamicResource InstitutionalBlueBrush}" Text="&#xE81C;" />
           <StackPanel Grid.Column="1">
             <TextBlock FontSize="17" FontWeight="SemiBold" Text="Resultados" />
@@ -206,12 +206,12 @@
                       <Button Padding="7,4" MinHeight="30" Margin="0,0,4,0" ToolTip="Abrir detalhes"
                               Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
                               CommandParameter="{Binding}">
-                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" />
+                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A5;" />
                       </Button>
                       <Button Padding="7,4" MinHeight="30" ToolTip="Copiar ramal ou número"
                               Command="{Binding DataContext.CopyExtensionCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
                               CommandParameter="{Binding}">
-                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8C8;" />
+                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8C8;" />
                       </Button>
                     </StackPanel>
                   </DataTemplate>
@@ -232,7 +232,7 @@
               </Style>
             </Border.Style>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
-              <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="34"
+              <TextBlock HorizontalAlignment="Center" Style="{StaticResource IconGlyphStyle}" FontSize="32"
                          Foreground="{DynamicResource TextSecondaryBrush}" Text="&#xE721;" />
               <TextBlock HorizontalAlignment="Center" Margin="0,13,0,5" FontSize="17" FontWeight="SemiBold"
                          Text="Nenhuma ligação encontrada" />
@@ -250,7 +250,7 @@
             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
               <Button Command="{Binding PreviousPageCommand}" Margin="0,0,12,0" Padding="12,7">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Margin="0,0,6,0" Text="&#xE76B;" />
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="12" Margin="0,0,6,0" Text="&#xE76B;" />
                   <AccessText Text="_Anterior" />
                 </StackPanel>
               </Button>
@@ -263,7 +263,7 @@
               <Button Command="{Binding NextPageCommand}" Margin="12,0,0,0" Padding="12,7">
                 <StackPanel Orientation="Horizontal">
                   <AccessText Text="_Próxima" />
-                  <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Margin="6,0,0,0" Text="&#xE76C;" />
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="12" Margin="6,0,0,0" Text="&#xE76C;" />
                 </StackPanel>
               </Button>
             </StackPanel>

@@ -4,7 +4,8 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="SCMJF Telefonia" Width="1280" Height="700" MinWidth="1060" MinHeight="680"
+        Title="SCMJF Telefonia" Icon="/SCMJF.Telefonia;component/Assets/SCMJF.Telefonia.ico"
+        Width="1280" Height="700" MinWidth="1060" MinHeight="680"
         WindowStartupLocation="Manual" Closing="OnClosing">
   <Grid Background="{DynamicResource AppBackgroundBrush}">
     <Grid.ColumnDefinitions>
@@ -29,7 +30,7 @@
           <Border Width="44" Height="44" CornerRadius="12"
                   Background="{DynamicResource SidebarSelectedBrush}">
             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                       FontFamily="Segoe MDL2 Assets" FontSize="23" TextWrapping="NoWrap"
+                       Style="{StaticResource IconGlyphStyle}" FontSize="24" TextWrapping="NoWrap"
                        Foreground="{DynamicResource SidebarTextBrush}" Text="&#xE717;" />
           </Border>
           <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -67,7 +68,7 @@
                         <ColumnDefinition Width="34" />
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
-                      <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" TextWrapping="NoWrap"
+                      <TextBlock Style="{StaticResource IconGlyphStyle}" FontSize="20" TextWrapping="NoWrap"
                                  HorizontalAlignment="Left" Text="{Binding Glyph}" />
                       <TextBlock Grid.Column="1" FontSize="14" TextWrapping="NoWrap" Text="{Binding Title}" />
                     </Grid>
@@ -125,7 +126,7 @@
             <Button Width="42" Height="42" MinHeight="42" Padding="0"
                     Command="{Binding RefreshCommand}" ToolTip="Atualizar dados"
                     AutomationProperties.Name="Atualizar dados">
-              <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" FontSize="17"
+              <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE72C;" FontSize="16"
                          Foreground="{DynamicResource AccentForegroundBrush}" TextWrapping="NoWrap" />
             </Button>
           </StackPanel>
