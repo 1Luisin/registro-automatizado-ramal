@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.Views;
@@ -10,7 +11,11 @@ namespace SCMJF.Telefonia.App.ViewModels;
 public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisposable
 {
     private readonly ITelefoniaFacade _facade;
+    private readonly SemaphoreSlim _commandGate = new(1, 1);
     private int _disposed;
+
+    [ObservableProperty]
+    private bool _isCommandBusy;
 
     public ActiveCallsViewModel(ITelefoniaFacade facade)
     {
@@ -32,13 +37,13 @@ public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisp
         ObservableCollectionSynchronizer.SynchronizeByKey(Calls, calls, call => call.Id);
     });
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanAnswerCall))]
     private Task AnswerAsync(ActiveCallItem? call) => ExecuteAsync(call, "ANSWER", "Atendendo...");
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRejectCall))]
     private Task RejectAsync(ActiveCallItem? call) => ExecuteAsync(call, "REJECT", "Recusando...");
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEndCall))]
     private Task EndAsync(ActiveCallItem? call) => ExecuteAsync(call, "END", "Encerrando...");
 
     [RelayCommand]
@@ -69,15 +74,23 @@ public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisp
         }
     }
 
-    private Task ExecuteAsync(ActiveCallItem? call, string command, string pendingMessage)
+    private async Task ExecuteAsync(ActiveCallItem? call, string command, string pendingMessage)
     {
         if (call is null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        return RunBusyAsync(async () =>
+        if (!await _commandGate.WaitAsync(0))
         {
+            ErrorMessage = "Aguarde o comando atual terminar antes de enviar outro.";
+            return;
+        }
+
+        IsCommandBusy = true;
+        try
+        {
+            ErrorMessage = null;
             StatusMessage = pendingMessage;
             var result = await _facade.SendCommandAsync(call.DeviceId, call.Id, command);
             StatusMessage = result.Message;
@@ -85,7 +98,30 @@ public sealed partial class ActiveCallsViewModel : OperationPageViewModel, IDisp
             {
                 ErrorMessage = result.Message;
             }
-        });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = exception.Message;
+        }
+        finally
+        {
+            IsCommandBusy = false;
+            _commandGate.Release();
+        }
+    }
+
+    private bool CanAnswerCall(ActiveCallItem? call) => call?.CanAnswer == true && !IsCommandBusy;
+    private bool CanRejectCall(ActiveCallItem? call) => call?.CanReject == true && !IsCommandBusy;
+    private bool CanEndCall(ActiveCallItem? call) => call?.CanEnd == true && !IsCommandBusy;
+
+    partial void OnIsCommandBusyChanged(bool value)
+    {
+        AnswerCommand.NotifyCanExecuteChanged();
+        RejectCommand.NotifyCanExecuteChanged();
+        EndCommand.NotifyCanExecuteChanged();
     }
 
     private void OnCallChanged(object? sender, ActiveCallItem call)

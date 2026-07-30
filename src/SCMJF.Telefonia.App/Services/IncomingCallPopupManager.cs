@@ -1,6 +1,7 @@
 using System.Media;
 using System.Windows;
 using System.Windows.Threading;
+using Microsoft.Extensions.Logging;
 using SCMJF.Telefonia.App.ViewModels;
 using SCMJF.Telefonia.App.Views;
 using SCMJF.Telefonia.Infrastructure.Configuration;
@@ -12,70 +13,220 @@ public sealed class IncomingCallPopupManager : IDisposable
     private readonly ITelefoniaFacade _facade;
     private readonly ISettingsStore _settings;
     private readonly MainWindow _mainWindow;
+    private readonly ILogger<IncomingCallPopupManager> _logger;
     private readonly Dictionary<Guid, PopupEntry> _popups = [];
-    private readonly HashSet<Guid> _connectedPopupShown = [];
+    private readonly Dictionary<Guid, PopupStage> _highestStageShown = [];
+    private readonly Dictionary<Guid, int> _missingSnapshotCounts = [];
+    private readonly HashSet<Guid> _terminalCalls = [];
+    private readonly CancellationTokenSource _reconciliationCancellation = new();
+    private readonly Task _reconciliationTask;
     private int _disposed;
 
-    public IncomingCallPopupManager(ITelefoniaFacade facade, ISettingsStore settings, MainWindow mainWindow)
+    public IncomingCallPopupManager(
+        ITelefoniaFacade facade,
+        ISettingsStore settings,
+        MainWindow mainWindow,
+        ILogger<IncomingCallPopupManager> logger)
     {
         _facade = facade;
         _settings = settings;
         _mainWindow = mainWindow;
+        _logger = logger;
         facade.IncomingCall += OnIncomingCall;
         facade.ActiveCallChanged += OnActiveCallChanged;
         facade.CallEnded += OnCallEnded;
+        _reconciliationTask = ReconcileActiveCallsAsync(_reconciliationCancellation.Token);
     }
 
     private void OnIncomingCall(object? sender, ActiveCallItem call)
     {
-        if (Volatile.Read(ref _disposed) != 0 || _settings.Current.NotificationsPaused)
+        if (Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
 
-        Application.Current.Dispatcher.BeginInvoke(() =>
-        {
-            ShowOrUpdate(call);
-            if (IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call) && _popups.ContainsKey(call.Id))
-            {
-                _connectedPopupShown.Add(call.Id);
-            }
-        });
+        DispatchToUi(() => ApplyCall(call, activateWhenStageChanges: true));
     }
 
     private void OnActiveCallChanged(object? sender, ActiveCallItem call)
-        => Application.Current.Dispatcher.BeginInvoke(() =>
-        {
-            if (_popups.TryGetValue(call.Id, out var popup))
-            {
-                popup.ViewModel.Update(call);
-                if (IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call))
-                {
-                    _connectedPopupShown.Add(call.Id);
-                    popup.Window.Activate();
-                }
-
-                return;
-            }
-
-            if (!_settings.Current.NotificationsPaused &&
-                IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call) &&
-                !_connectedPopupShown.Contains(call.Id))
-            {
-                ShowOrUpdate(call);
-                if (_popups.ContainsKey(call.Id))
-                {
-                    _connectedPopupShown.Add(call.Id);
-                }
-            }
-        });
+        => DispatchToUi(() => ApplyCall(call, activateWhenStageChanges: true));
 
     private void OnCallEnded(object? sender, Guid callId)
-        => Application.Current.Dispatcher.BeginInvoke(() =>
+        => DispatchToUi(() =>
         {
-            _connectedPopupShown.Remove(callId);
+            _terminalCalls.Add(callId);
+            _missingSnapshotCounts.Remove(callId);
+            _highestStageShown.Remove(callId);
             ClosePopup(callId);
         });
+
+    private void ApplyCall(ActiveCallItem call, bool activateWhenStageChanges)
+    {
+        if (_terminalCalls.Contains(call.Id))
+        {
+            return;
+        }
+
+        var stage = GetPopupStage(call);
+        if (_popups.TryGetValue(call.Id, out var popup))
+        {
+            popup.ViewModel.Update(call);
+            var previousStage = _highestStageShown.GetValueOrDefault(call.Id);
+            if (stage > previousStage)
+            {
+                _highestStageShown[call.Id] = stage;
+                if (activateWhenStageChanges)
+                {
+                    popup.Window.Activate();
+                }
+            }
+
+            return;
+        }
+
+        if (_settings.Current.NotificationsPaused ||
+            stage == PopupStage.None ||
+            (_highestStageShown.TryGetValue(call.Id, out var shownStage) && shownStage >= stage))
+        {
+            return;
+        }
+
+        ShowOrUpdate(call);
+        if (_popups.ContainsKey(call.Id))
+        {
+            _highestStageShown[call.Id] = stage;
+            _logger.LogDebug(
+                "Pop-up aberto para a chamada {CallId} no estágio {PopupStage}",
+                call.Id,
+                stage);
+        }
+    }
+
+    private static PopupStage GetPopupStage(ActiveCallItem call)
+    {
+        if (call.CanAnswer || call.CanReject)
+        {
+            return PopupStage.Ringing;
+        }
+
+        return IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call)
+            ? PopupStage.Controllable
+            : PopupStage.None;
+    }
+
+    private async Task ReconcileActiveCallsAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                try
+                {
+                    var calls = await _facade.GetActiveCallsAsync(cancellationToken).ConfigureAwait(false);
+                    await DispatchToUiAsync(
+                            () => ReconcileActiveCalls(calls),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogWarning(
+                        exception,
+                        "Não foi possível reconciliar os pop-ups com as chamadas ativas");
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    private void ReconcileActiveCalls(IReadOnlyList<ActiveCallItem> calls)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        var activeIds = calls.Select(call => call.Id).ToHashSet();
+        foreach (var call in calls)
+        {
+            _missingSnapshotCounts.Remove(call.Id);
+            ApplyCall(call, activateWhenStageChanges: false);
+        }
+
+        var trackedCallIds = _popups.Keys
+            .Concat(_highestStageShown.Keys)
+            .Distinct()
+            .Where(callId => !activeIds.Contains(callId))
+            .ToArray();
+        foreach (var callId in trackedCallIds)
+        {
+            var missingCount = _missingSnapshotCounts.GetValueOrDefault(callId) + 1;
+            if (missingCount < 2)
+            {
+                _missingSnapshotCounts[callId] = missingCount;
+                continue;
+            }
+
+            _missingSnapshotCounts.Remove(callId);
+            _highestStageShown.Remove(callId);
+            ClosePopup(callId);
+        }
+    }
+
+    private async Task DispatchToUiAsync(Action action, CancellationToken cancellationToken)
+    {
+        if (Volatile.Read(ref _disposed) != 0 ||
+            Application.Current?.Dispatcher is not { } dispatcher ||
+            dispatcher.HasShutdownStarted ||
+            dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            await dispatcher.InvokeAsync(
+                    action,
+                    DispatcherPriority.Background,
+                    cancellationToken)
+                .Task
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (InvalidOperationException) when (
+            dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+        }
+    }
+
+    private void DispatchToUi(Action action)
+    {
+        if (Volatile.Read(ref _disposed) != 0 ||
+            Application.Current?.Dispatcher is not { } dispatcher ||
+            dispatcher.HasShutdownStarted ||
+            dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = dispatcher.BeginInvoke(action, DispatcherPriority.Background);
+        }
+        catch (InvalidOperationException) when (
+            dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+        }
+    }
 
     private void ShowOrUpdate(ActiveCallItem call)
     {
@@ -185,6 +336,14 @@ public sealed class IncomingCallPopupManager : IDisposable
             return;
         }
 
+        _reconciliationCancellation.Cancel();
+        try
+        {
+            _reconciliationTask.GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException) when (_reconciliationCancellation.IsCancellationRequested)
+        {
+        }
         _facade.IncomingCall -= OnIncomingCall;
         _facade.ActiveCallChanged -= OnActiveCallChanged;
         _facade.CallEnded -= OnCallEnded;
@@ -193,7 +352,17 @@ public sealed class IncomingCallPopupManager : IDisposable
             entry.Window.Close();
         }
         _popups.Clear();
-        _connectedPopupShown.Clear();
+        _highestStageShown.Clear();
+        _missingSnapshotCounts.Clear();
+        _terminalCalls.Clear();
+        _reconciliationCancellation.Dispose();
+    }
+
+    private enum PopupStage
+    {
+        None,
+        Ringing,
+        Controllable
     }
 
     private sealed record PopupEntry(

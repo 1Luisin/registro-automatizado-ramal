@@ -1,4 +1,5 @@
 using SCMJF.Telefonia.App.Tests.Fakes;
+using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.ViewModels;
 
 namespace SCMJF.Telefonia.App.Tests.ViewModels;
@@ -74,5 +75,64 @@ public sealed class DeviceAndActiveCallButtonStateTests
         Assert.Equal("OK", viewModel.OkCommand);
         Assert.Equal("F_HOLD", viewModel.HoldCommand);
         Assert.Equal("F1", viewModel.ResumeCommand);
+    }
+
+    [Fact]
+    public async Task ActiveCallCommandIsNotDiscardedWhileLiveRefreshIsRunning()
+    {
+        var call = TestModels.ActiveCall();
+        var refreshStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseRefresh = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var facade = new FakeTelefoniaFacade
+        {
+            ActiveCallsHandler = async cancellationToken =>
+            {
+                refreshStarted.TrySetResult();
+                await releaseRefresh.Task.WaitAsync(cancellationToken);
+                return [call];
+            }
+        };
+        using var viewModel = new ActiveCallsViewModel(facade);
+
+        var refresh = viewModel.RefreshAsync(TestContext.Current.CancellationToken);
+        await refreshStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await viewModel.AnswerCommand.ExecuteAsync(call);
+
+        Assert.Equal(1, facade.CommandCallCount);
+        releaseRefresh.TrySetResult();
+        await refresh;
+    }
+
+    [Fact]
+    public async Task ActiveCallCommandsDoNotQueueAStaleSecondAction()
+    {
+        var ringing = TestModels.ActiveCall();
+        var established = TestModels.ActiveCall(
+            canAnswer: false,
+            canReject: false,
+            canEnd: true,
+            status: "Em andamento");
+        var commandStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseCommand = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var facade = new FakeTelefoniaFacade
+        {
+            CommandHandler = async (_, _, _, _, cancellationToken) =>
+            {
+                commandStarted.TrySetResult();
+                await releaseCommand.Task.WaitAsync(cancellationToken);
+                return new CommandResult(true, 200, "Comando enviado.", TimeSpan.Zero);
+            }
+        };
+        using var viewModel = new ActiveCallsViewModel(facade);
+
+        var answer = viewModel.AnswerCommand.ExecuteAsync(ringing);
+        await commandStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(viewModel.EndCommand.CanExecute(established));
+        await viewModel.EndCommand.ExecuteAsync(established);
+        Assert.Equal(1, facade.CommandCallCount);
+
+        releaseCommand.TrySetResult();
+        await answer;
     }
 }

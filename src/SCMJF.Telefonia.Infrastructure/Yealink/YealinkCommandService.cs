@@ -16,16 +16,21 @@ public sealed class YealinkCommandService(
     TimeProvider timeProvider,
     ILogger<YealinkCommandService> logger) : IYealinkCommandService, IDisposable
 {
-    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan CommandQueueTimeout = TimeSpan.FromSeconds(1);
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _deviceLocks = new();
     private readonly ConcurrentDictionary<Guid, ClientHolder> _clients = new();
 
     public async Task<YealinkCommandResult> SendAsync(YealinkCommandRequest request, CancellationToken cancellationToken = default)
     {
         var gate = _deviceLocks.GetOrAdd(request.DeviceId, _ => new SemaphoreSlim(1, 1));
-        if (!await gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+        if (!await gate.WaitAsync(CommandQueueTimeout, cancellationToken).ConfigureAwait(false))
         {
-            return new YealinkCommandResult(false, null, "Já existe um comando em andamento para este telefone.", TimeSpan.Zero);
+            return new YealinkCommandResult(
+                false,
+                null,
+                "Já existe um comando em andamento para este telefone. Aguarde a resposta antes de tentar novamente.",
+                CommandQueueTimeout);
         }
 
         var started = Stopwatch.GetTimestamp();
@@ -88,10 +93,16 @@ public sealed class YealinkCommandService(
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return await FinishAsync(audit, false, null, "O telefone não respondeu em 4 segundos. Verifique rede, IP e firewall.", started, false, CancellationToken.None);
+            DiscardClient(request.DeviceId);
+            logger.LogWarning(
+                "Tempo limite excedido no comando {CommandType} para o telefone {DeviceId}; a conexão será renovada",
+                request.CommandType,
+                request.DeviceId);
+            return await FinishAsync(audit, false, null, "O telefone não respondeu em 8 segundos. Verifique a rede e tente novamente; a conexão foi renovada.", started, false, CancellationToken.None);
         }
         catch (HttpRequestException exception)
         {
+            DiscardClient(request.DeviceId);
             logger.LogWarning("Falha de rede no comando {CommandType}: {Error}", request.CommandType, SensitiveDataSanitizer.SanitizeException(exception));
             return await FinishAsync(audit, false, null, "Não foi possível conectar ao telefone. Verifique se ele está ligado e acessível na rede.", started, false, CancellationToken.None);
         }
@@ -128,6 +139,14 @@ public sealed class YealinkCommandService(
             return holder;
         });
         return holder.Client;
+    }
+
+    private void DiscardClient(Guid deviceId)
+    {
+        if (_clients.TryRemove(deviceId, out var holder))
+        {
+            holder.Dispose();
+        }
     }
 
     private async Task<YealinkCommandResult> FinishAsync(

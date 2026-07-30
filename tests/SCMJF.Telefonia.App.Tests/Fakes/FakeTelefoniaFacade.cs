@@ -16,6 +16,7 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
     public CallSearchResult SearchResult { get; set; } = new([], 0);
     public CallSearchFilter? LastSearchFilter { get; private set; }
     public Func<Guid, Guid?, string, string?, CancellationToken, Task<CommandResult>>? CommandHandler { get; set; }
+    public Func<CancellationToken, Task<IReadOnlyList<ActiveCallItem>>>? ActiveCallsHandler { get; set; }
     public Func<DeviceEditModel, CancellationToken, Task<DeviceItem>>? SaveDeviceHandler { get; set; }
     public Func<ContactItem, CancellationToken, Task<ContactItem>>? SaveContactHandler { get; set; }
     public Func<string, CancellationToken, Task>? SimulationHandler { get; set; }
@@ -51,7 +52,7 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
 
     public Task<IReadOnlyList<ActiveCallItem>> GetActiveCallsAsync(
         CancellationToken cancellationToken = default)
-        => Task.FromResult(ActiveCalls);
+        => ActiveCallsHandler?.Invoke(cancellationToken) ?? Task.FromResult(ActiveCalls);
 
     public Task<IReadOnlyList<DeviceItem>> GetDevicesAsync(CancellationToken cancellationToken = default)
     {

@@ -238,7 +238,7 @@ Erros a validar:
 
 - credencial inválida: mensagem clara de 401;
 - IP não autorizado no aparelho: orientação de 403 e confirmação física;
-- telefone offline: timeout curto e cancelável;
+- telefone offline: mensagem após o limite de 8 segundos e nova tentativa com conexão renovada;
 - falha de comando: pop-up permanece aberto com nova tentativa explícita.
 
 ## 13. Segurança do receptor
@@ -354,14 +354,25 @@ Critério: a simulação não altera recebidas, efetuadas, perdidas, tempo médi
 
 Critério: listas e indicadores visíveis se atualizam automaticamente; rajadas são consolidadas sem travar a interface; texto ainda não salvo em formulário não é sobrescrito.
 
-### 18.3 Atendimento no telefone físico
+### 18.3 Chamadas controladas pelo telefone físico
 
 1. Confirme no Yealink que a Action URL `ANSWER_NEW_INCOMING` aponta para o receptor e inclui o `call_id`.
 2. Ligue de outro ramal e atenda usando somente o botão do telefone, sem clicar no aplicativo.
 3. Confirme que o evento de atendimento/estabelecimento abre o pop-up já no estado em andamento, com dados e controles da chamada.
-4. Encerre no telefone e confirme que o pop-up fecha.
+4. Inicie outra ligação diretamente pelo Yealink e confirme que o pop-up aparece durante a discagem, sem precisar abrir ou recarregar uma tela.
+5. Com o auto-refresh em andamento, use **Atender** e **Encerrar** no pop-up e na tela de ligações ativas.
+6. Encerre no telefone e confirme que o pop-up fecha.
 
-Critério: o atendimento físico de uma chamada recebida abre um único pop-up já conectado. Uma chamada efetuada não abre esse pop-up.
+Critério: tanto o atendimento físico de uma chamada recebida quanto uma chamada originada no Yealink abrem um único pop-up com estado e controles atualizados. Nenhum clique é descartado durante a atualização automática.
+
+### 18.4 Rolagem de páginas e listas
+
+1. Percorra com a roda do mouse todas as páginas que possuem conteúdo vertical.
+2. Repita sobre listas, grades, menus suspensos e janelas com rolagem interna.
+3. Em uma lista aninhada, alcance o início e o fim e continue girando a roda.
+4. Use `Shift` com a roda em um conteúdo horizontal e teste também teclado, barra de rolagem e toque, quando disponíveis.
+
+Critério: a rolagem é suave e contínua, a lista entrega o movimento à página ao atingir o limite, e listas extensas continuam virtualizadas sem travamentos.
 
 ## 19. Registro de aceite
 

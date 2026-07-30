@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
+using SCMJF.Telefonia.App.Behaviors;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.ViewModels;
 using SCMJF.Telefonia.App.Views;
@@ -73,6 +74,7 @@ public sealed class ActiveCallsViewBindingTests
                     expectedBackground);
                 AssertIconGlyphRendering(application);
                 AssertDatePickerTextAreaIsTransparent(application);
+                AssertSmoothScrollingResources(application);
                 AssertNativeCloseHidesWindow();
             }
             finally
@@ -186,6 +188,47 @@ public sealed class ActiveCallsViewBindingTests
         Assert.Equal(new Thickness(0), contentHost.BorderThickness);
         Assert.Equal(0, Assert.IsType<System.Windows.Media.SolidColorBrush>(
             contentHost.Background).Color.A);
+    }
+
+    private static void AssertSmoothScrollingResources(Application application)
+    {
+        var scrollViewer = new ScrollViewer
+        {
+            Style = Assert.IsType<Style>(application.FindResource(typeof(ScrollViewer)))
+        };
+
+        Assert.True(SmoothScrollBehavior.GetIsEnabled(scrollViewer));
+        Assert.Equal(PanningMode.Both, scrollViewer.PanningMode);
+        Assert.Equal(0.0015d, scrollViewer.PanningDeceleration, 4);
+        Assert.Equal(1d, scrollViewer.PanningRatio);
+        Assert.False(scrollViewer.IsDeferredScrollingEnabled);
+
+        var listBox = new ListBox
+        {
+            Style = Assert.IsType<Style>(application.FindResource(typeof(ListBox)))
+        };
+        Assert.True(ScrollViewer.GetCanContentScroll(listBox));
+        Assert.True(VirtualizingPanel.GetIsVirtualizing(listBox));
+        Assert.Equal(VirtualizationMode.Recycling, VirtualizingPanel.GetVirtualizationMode(listBox));
+        Assert.Equal(ScrollUnit.Pixel, VirtualizingPanel.GetScrollUnit(listBox));
+
+        var dataGrid = new DataGrid
+        {
+            Style = Assert.IsType<Style>(application.FindResource(typeof(DataGrid)))
+        };
+        Assert.True(ScrollViewer.GetCanContentScroll(dataGrid));
+        Assert.True(VirtualizingPanel.GetIsVirtualizing(dataGrid));
+        Assert.Equal(VirtualizationMode.Recycling, VirtualizingPanel.GetVirtualizationMode(dataGrid));
+        Assert.Equal(ScrollUnit.Pixel, VirtualizingPanel.GetScrollUnit(dataGrid));
+
+        var comboBox = new ComboBox
+        {
+            Style = Assert.IsType<Style>(application.FindResource(typeof(ComboBox)))
+        };
+        Assert.True(ScrollViewer.GetCanContentScroll(comboBox));
+        Assert.True(VirtualizingPanel.GetIsVirtualizing(comboBox));
+        Assert.Equal(VirtualizationMode.Recycling, VirtualizingPanel.GetVirtualizationMode(comboBox));
+        Assert.Equal(ScrollUnit.Pixel, VirtualizingPanel.GetScrollUnit(comboBox));
     }
 
     private static CallDetailsModel CreateCallDetails()

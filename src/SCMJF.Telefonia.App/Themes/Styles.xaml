@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:behaviors="clr-namespace:SCMJF.Telefonia.App.Behaviors">
   <!-- Base tipográfica e herança explícita de cor para páginas WPF. -->
   <Style TargetType="Window">
     <Setter Property="FontFamily" Value="Segoe UI" />
@@ -270,6 +271,9 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="MaxDropDownHeight" Value="320" />
     <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -808,6 +812,16 @@
     </Setter>
   </Style>
 
+  <!-- Rolagem suave global: o controle nativo continua responsavel por
+       virtualizacao, toque, teclado e arraste da barra. -->
+  <Style TargetType="ScrollViewer">
+    <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True" />
+    <Setter Property="PanningMode" Value="Both" />
+    <Setter Property="PanningDeceleration" Value="0.0015" />
+    <Setter Property="PanningRatio" Value="1" />
+    <Setter Property="IsDeferredScrollingEnabled" Value="False" />
+  </Style>
+
   <!-- Barras de rolagem compactas, sem trilho branco nem setas nativas. -->
   <Style x:Key="ScrollBarPageButtonStyle" TargetType="RepeatButton">
     <Setter Property="Focusable" Value="False" />
@@ -951,8 +965,10 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
     <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
     <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
   </Style>
 
   <Style TargetType="ListBoxItem">
@@ -1012,6 +1028,7 @@
     <Setter Property="EnableColumnVirtualization" Value="True" />
     <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
     <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
     <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
   </Style>
 
