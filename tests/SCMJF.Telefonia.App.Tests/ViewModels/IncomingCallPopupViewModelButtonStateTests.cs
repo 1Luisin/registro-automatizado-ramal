@@ -17,6 +17,7 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
         Assert.False(viewModel.CanEnd);
         Assert.False(viewModel.CanHold);
         Assert.False(viewModel.CanResume);
+        Assert.False(viewModel.IsCompact);
         Assert.True(viewModel.AnswerCommand.CanExecute(null));
         Assert.False(viewModel.HoldCommand.CanExecute(null));
         Assert.False(viewModel.ResumeCommand.CanExecute(null));
@@ -36,6 +37,21 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
         Assert.True(viewModel.HoldCommand.CanExecute(null));
         Assert.False(viewModel.ResumeCommand.CanExecute(null));
         Assert.Equal("Em andamento", viewModel.Status);
+        Assert.True(viewModel.IsCompact);
+
+        viewModel.ExpandCommand.Execute(null);
+        Assert.False(viewModel.IsCompact);
+
+        viewModel.Update(TestModels.ActiveCall(
+            canAnswer: false,
+            canReject: false,
+            canEnd: true,
+            status: "Em andamento",
+            canHold: true));
+        Assert.False(viewModel.IsCompact);
+
+        viewModel.CompactCommand.Execute(null);
+        Assert.True(viewModel.IsCompact);
 
         viewModel.Update(TestModels.ActiveCall(
             canAnswer: false,
@@ -49,6 +65,7 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
         Assert.False(viewModel.HoldCommand.CanExecute(null));
         Assert.True(viewModel.ResumeCommand.CanExecute(null));
         Assert.Equal("Em espera", viewModel.Status);
+        Assert.True(viewModel.IsCompact);
     }
 
     [Fact]

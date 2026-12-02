@@ -559,6 +559,14 @@ public sealed class TelefoniaFacadeIntegrationTests
     {
         public List<YealinkCommandRequest> Requests { get; } = [];
 
+        public Task WarmUpAsync(
+            Guid deviceId,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        }
+
         public Task<YealinkCommandResult> SendAsync(
             YealinkCommandRequest request,
             CancellationToken cancellationToken = default)

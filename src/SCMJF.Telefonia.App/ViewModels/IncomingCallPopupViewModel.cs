@@ -25,6 +25,8 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _canEnd;
     [ObservableProperty] private bool _canHold;
     [ObservableProperty] private bool _canResume;
+    [ObservableProperty] private bool _canCompact;
+    [ObservableProperty] private bool _isCompact;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _commandMessage;
     [ObservableProperty] private string? _errorMessage;
@@ -49,10 +51,13 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         _canEnd = call.CanEnd;
         _canHold = call.CanHold;
         _canResume = call.CanResume;
+        _canCompact = ShouldUseCompactLayout(call);
+        _isCompact = _canCompact;
         _ = UpdateTimerAsync(_cancellation.Token);
     }
 
     public Guid CallId => _call.Id;
+    public double PopupWidth => IsCompact ? 360d : 448d;
 
     [RelayCommand(CanExecute = nameof(CanAnswerCall))]
     private Task AnswerAsync() => SendAsync("ANSWER", "Atendendo...");
@@ -75,8 +80,15 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Close() => _close();
 
+    [RelayCommand(CanExecute = nameof(CanCompactPopup))]
+    private void Compact() => IsCompact = true;
+
+    [RelayCommand]
+    private void Expand() => IsCompact = false;
+
     public void Update(ActiveCallItem call)
     {
+        var wasRinging = _call.CanAnswer || _call.CanReject;
         _call = call;
         Name = call.Name;
         RemoteExtension = call.RemoteExtension;
@@ -88,8 +100,15 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         CanEnd = call.CanEnd;
         CanHold = call.CanHold;
         CanResume = call.CanResume;
-        CommandMessage = null;
-        ErrorMessage = null;
+        CanCompact = ShouldUseCompactLayout(call);
+        if (!CanCompact)
+        {
+            IsCompact = false;
+        }
+        else if (wasRinging)
+        {
+            IsCompact = true;
+        }
     }
 
     private async Task SendAsync(string type, string pendingStatus)
@@ -131,12 +150,20 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
     private bool CanEndCall() => CanEnd && !IsBusy;
     private bool CanHoldCall() => CanHold && !IsBusy;
     private bool CanResumeCall() => CanResume && !IsBusy;
+    private bool CanCompactPopup() => CanCompact;
+
+    private static bool ShouldUseCompactLayout(ActiveCallItem call) =>
+        !call.CanAnswer &&
+        !call.CanReject &&
+        (call.CanEnd || call.CanHold || call.CanResume);
 
     partial void OnCanAnswerChanged(bool value) => AnswerCommand.NotifyCanExecuteChanged();
     partial void OnCanRejectChanged(bool value) => RejectCommand.NotifyCanExecuteChanged();
     partial void OnCanEndChanged(bool value) => EndCommand.NotifyCanExecuteChanged();
     partial void OnCanHoldChanged(bool value) => HoldCommand.NotifyCanExecuteChanged();
     partial void OnCanResumeChanged(bool value) => ResumeCommand.NotifyCanExecuteChanged();
+    partial void OnCanCompactChanged(bool value) => CompactCommand.NotifyCanExecuteChanged();
+    partial void OnIsCompactChanged(bool value) => OnPropertyChanged(nameof(PopupWidth));
 
     partial void OnIsBusyChanged(bool value)
     {

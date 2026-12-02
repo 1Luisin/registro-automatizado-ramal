@@ -6,6 +6,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using SCMJF.Telefonia.App.Behaviors;
 using SCMJF.Telefonia.App.Services;
+using SCMJF.Telefonia.App.Tests.Fakes;
 using SCMJF.Telefonia.App.ViewModels;
 using SCMJF.Telefonia.App.Views;
 
@@ -76,6 +77,8 @@ public sealed class ActiveCallsViewBindingTests
                 AssertDatePickerTextAreaIsTransparent(application);
                 AssertSmoothScrollingResources(application);
                 AssertSubtleBorders(application);
+                AssertNavigationSelectionHasNoWhiteRail(application);
+                AssertPopupCompactLayout();
                 AssertNativeCloseHidesWindow();
             }
             finally
@@ -271,6 +274,62 @@ public sealed class ActiveCallsViewBindingTests
         var template = Assert.IsType<ControlTemplate>(templateSetter.Value);
         var focusBorder = Assert.IsType<Border>(template.LoadContent());
         Assert.Equal(new Thickness(1), focusBorder.BorderThickness);
+    }
+
+    private static void AssertNavigationSelectionHasNoWhiteRail(Application application)
+    {
+        var button = new Button
+        {
+            Style = Assert.IsType<Style>(application.FindResource("NavigationButtonStyle"))
+        };
+        button.ApplyTemplate();
+
+        Assert.Null(button.Template.FindName("SelectionRail", button));
+    }
+
+    private static void AssertPopupCompactLayout()
+    {
+        using var viewModel = new IncomingCallPopupViewModel(
+            TestModels.ActiveCall(
+                canAnswer: false,
+                canReject: false,
+                canEnd: true,
+                status: "Em andamento",
+                canHold: true),
+            new FakeTelefoniaFacade(),
+            () => { },
+            () => { });
+        var window = new IncomingCallPopupWindow
+        {
+            DataContext = viewModel,
+            ShowActivated = false,
+            Opacity = 0
+        };
+        try
+        {
+            window.Show();
+            window.Dispatcher.Invoke(
+                () => { },
+                System.Windows.Threading.DispatcherPriority.Loaded);
+            window.UpdateLayout();
+
+            Assert.True(viewModel.IsCompact);
+            Assert.Equal(360, window.Width);
+            Assert.Equal(Visibility.Visible, Assert.IsType<Grid>(window.FindName("CompactLayout")).Visibility);
+            Assert.Equal(Visibility.Collapsed, Assert.IsType<Grid>(window.FindName("ExpandedLayout")).Visibility);
+
+            viewModel.ExpandCommand.Execute(null);
+            window.UpdateLayout();
+
+            Assert.False(viewModel.IsCompact);
+            Assert.Equal(448, window.Width);
+            Assert.Equal(Visibility.Collapsed, Assert.IsType<Grid>(window.FindName("CompactLayout")).Visibility);
+            Assert.Equal(Visibility.Visible, Assert.IsType<Grid>(window.FindName("ExpandedLayout")).Visibility);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static CallDetailsModel CreateCallDetails()

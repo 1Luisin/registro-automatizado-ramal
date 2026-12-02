@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
 using SCMJF.Telefonia.App.ViewModels;
 using SCMJF.Telefonia.App.Views;
+using SCMJF.Telefonia.Core.Abstractions;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 
 namespace SCMJF.Telefonia.App.Services;
@@ -11,6 +12,7 @@ namespace SCMJF.Telefonia.App.Services;
 public sealed class IncomingCallPopupManager : IDisposable
 {
     private readonly ITelefoniaFacade _facade;
+    private readonly IYealinkCommandService _commands;
     private readonly ISettingsStore _settings;
     private readonly MainWindow _mainWindow;
     private readonly ILogger<IncomingCallPopupManager> _logger;
@@ -20,15 +22,18 @@ public sealed class IncomingCallPopupManager : IDisposable
     private readonly HashSet<Guid> _terminalCalls = [];
     private readonly CancellationTokenSource _reconciliationCancellation = new();
     private readonly Task _reconciliationTask;
+    private readonly Task _commandWarmUpTask;
     private int _disposed;
 
     public IncomingCallPopupManager(
         ITelefoniaFacade facade,
+        IYealinkCommandService commands,
         ISettingsStore settings,
         MainWindow mainWindow,
         ILogger<IncomingCallPopupManager> logger)
     {
         _facade = facade;
+        _commands = commands;
         _settings = settings;
         _mainWindow = mainWindow;
         _logger = logger;
@@ -36,6 +41,7 @@ public sealed class IncomingCallPopupManager : IDisposable
         facade.ActiveCallChanged += OnActiveCallChanged;
         facade.CallEnded += OnCallEnded;
         _reconciliationTask = ReconcileActiveCallsAsync(_reconciliationCancellation.Token);
+        _commandWarmUpTask = WarmUpConfiguredDevicesAsync(_reconciliationCancellation.Token);
     }
 
     private void OnIncomingCall(object? sender, ActiveCallItem call)
@@ -45,6 +51,7 @@ public sealed class IncomingCallPopupManager : IDisposable
             return;
         }
 
+        _ = WarmUpDeviceSafelyAsync(call.DeviceId, _reconciliationCancellation.Token);
         DispatchToUi(() => ApplyCall(call, activateWhenStageChanges: true));
     }
 
@@ -71,6 +78,11 @@ public sealed class IncomingCallPopupManager : IDisposable
         if (_popups.TryGetValue(call.Id, out var popup))
         {
             popup.ViewModel.Update(call);
+            if (stage == PopupStage.Controllable)
+            {
+                popup.AutoCloseCancellation.Cancel();
+            }
+
             var previousStage = _highestStageShown.GetValueOrDefault(call.Id);
             if (stage > previousStage)
             {
@@ -112,6 +124,45 @@ public sealed class IncomingCallPopupManager : IDisposable
         return IncomingCallPopupPolicy.ShouldOpenForActiveUpdate(call)
             ? PopupStage.Controllable
             : PopupStage.None;
+    }
+
+    private async Task WarmUpConfiguredDevicesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var devices = await _facade.GetDevicesAsync(cancellationToken).ConfigureAwait(false);
+            var warmUps = devices
+                .Where(device => device.IsEnabled && device.HasCredential)
+                .Select(device => WarmUpDeviceSafelyAsync(device.Id, cancellationToken));
+            await Task.WhenAll(warmUps).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(
+                "Não foi possível preparar antecipadamente os canais de comando: {ExceptionType}",
+                exception.GetType().Name);
+        }
+    }
+
+    private async Task WarmUpDeviceSafelyAsync(Guid deviceId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _commands.WarmUpAsync(deviceId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(
+                "Canal de comando do telefone {DeviceId} ainda não está pronto: {ExceptionType}",
+                deviceId,
+                exception.GetType().Name);
+        }
     }
 
     private async Task ReconcileActiveCallsAsync(CancellationToken cancellationToken)
@@ -267,7 +318,7 @@ public sealed class IncomingCallPopupManager : IDisposable
         }
 
         var durationSeconds = _settings.Current.PopupDurationSeconds;
-        if (durationSeconds > 0)
+        if (durationSeconds > 0 && GetPopupStage(call) == PopupStage.Ringing)
         {
             _ = CloseAfterDelayAsync(
                 call.Id,
@@ -340,6 +391,7 @@ public sealed class IncomingCallPopupManager : IDisposable
         try
         {
             _reconciliationTask.GetAwaiter().GetResult();
+            _commandWarmUpTask.GetAwaiter().GetResult();
         }
         catch (OperationCanceledException) when (_reconciliationCancellation.IsCancellationRequested)
         {

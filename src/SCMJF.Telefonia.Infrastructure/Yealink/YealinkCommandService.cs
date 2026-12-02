@@ -17,9 +17,46 @@ public sealed class YealinkCommandService(
     ILogger<YealinkCommandService> logger) : IYealinkCommandService, IDisposable
 {
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan WarmUpTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan CommandQueueTimeout = TimeSpan.FromSeconds(1);
+    private const string WarmUpCommand = "SCMJF_WARMUP";
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _deviceLocks = new();
     private readonly ConcurrentDictionary<Guid, ClientHolder> _clients = new();
+
+    public async Task WarmUpAsync(Guid deviceId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var device = await devices.GetByIdAsync(deviceId, cancellationToken).ConfigureAwait(false);
+            if (device is null || !device.IsEnabled ||
+                !IPAddress.TryParse(device.IpAddress, out var phoneAddress))
+            {
+                return;
+            }
+
+            var credential = await credentials.GetAsync(device.Id, cancellationToken).ConfigureAwait(false);
+            if (credential is null)
+            {
+                return;
+            }
+
+            var holder = GetOrCreateClient(device.Id, credential);
+            await holder.WarmUpAsync(BuildCommandUri(phoneAddress, WarmUpCommand), WarmUpTimeout, cancellationToken)
+                .ConfigureAwait(false);
+            logger.LogDebug("Canal autenticado preparado para o telefone {DeviceId}", deviceId);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug("Preparação do canal do telefone {DeviceId} excedeu o tempo limite", deviceId);
+        }
+        catch (HttpRequestException exception)
+        {
+            logger.LogDebug(
+                "Canal do telefone {DeviceId} ainda não está acessível: {Error}",
+                deviceId,
+                SensitiveDataSanitizer.SanitizeException(exception));
+        }
+    }
 
     public async Task<YealinkCommandResult> SendAsync(YealinkCommandRequest request, CancellationToken cancellationToken = default)
     {
@@ -64,12 +101,8 @@ public sealed class YealinkCommandService(
                 return await FinishAsync(audit, false, null, "Cadastre a credencial administrativa do Yealink antes de enviar comandos.", started, false, cancellationToken);
             }
 
-            var client = GetOrCreateClient(device.Id, credential);
-            var uri = new UriBuilder(Uri.UriSchemeHttp, phoneAddress.ToString())
-            {
-                Path = "/servlet",
-                Query = "key=" + Uri.EscapeDataString(request.CommandValue)
-            }.Uri;
+            var client = GetOrCreateClient(device.Id, credential).Client;
+            var uri = BuildCommandUri(phoneAddress, request.CommandValue);
 
             logger.LogInformation(
                 "Enviando comando {CommandType} ao telefone {DeviceId}; valor {CommandValue}",
@@ -118,17 +151,17 @@ public sealed class YealinkCommandService(
         }
     }
 
-    private HttpClient GetOrCreateClient(Guid deviceId, YealinkCredential credential)
+    private ClientHolder GetOrCreateClient(Guid deviceId, YealinkCredential credential)
     {
         if (_clients.TryGetValue(deviceId, out var existing) && existing.Matches(credential))
         {
-            return existing.Client;
+            return existing;
         }
 
         var handler = new HttpClientHandler
         {
             Credentials = new NetworkCredential(credential.UserName, credential.Password),
-            PreAuthenticate = false,
+            PreAuthenticate = true,
             AllowAutoRedirect = false,
             UseCookies = false
         };
@@ -138,8 +171,15 @@ public sealed class YealinkCommandService(
             old.Dispose();
             return holder;
         });
-        return holder.Client;
+        return holder;
     }
+
+    private static Uri BuildCommandUri(IPAddress phoneAddress, string commandValue) =>
+        new UriBuilder(Uri.UriSchemeHttp, phoneAddress.ToString())
+        {
+            Path = "/servlet",
+            Query = "key=" + Uri.EscapeDataString(commandValue)
+        }.Uri;
 
     private void DiscardClient(Guid deviceId)
     {
@@ -184,12 +224,59 @@ public sealed class YealinkCommandService(
         foreach (var gate in _deviceLocks.Values) gate.Dispose();
     }
 
-    private sealed record ClientHolder(string UserName, string Password, HttpClient Client) : IDisposable
+    private sealed class ClientHolder(
+        string userName,
+        string password,
+        HttpClient client) : IDisposable
     {
-        public bool Matches(YealinkCredential credential) =>
-            string.Equals(UserName, credential.UserName, StringComparison.Ordinal) &&
-            string.Equals(Password, credential.Password, StringComparison.Ordinal);
+        private readonly SemaphoreSlim _warmUpGate = new(1, 1);
+        private int _isWarm;
 
-        public void Dispose() => Client.Dispose();
+        public HttpClient Client { get; } = client;
+
+        public bool Matches(YealinkCredential credential) =>
+            string.Equals(userName, credential.UserName, StringComparison.Ordinal) &&
+            string.Equals(password, credential.Password, StringComparison.Ordinal);
+
+        public async Task WarmUpAsync(
+            Uri uri,
+            TimeSpan timeout,
+            CancellationToken cancellationToken)
+        {
+            if (Volatile.Read(ref _isWarm) != 0)
+            {
+                return;
+            }
+
+            await _warmUpGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (Volatile.Read(ref _isWarm) != 0)
+                {
+                    return;
+                }
+
+                using var timeoutCancellation =
+                    CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeoutCancellation.CancelAfter(timeout);
+                using var request = new HttpRequestMessage(HttpMethod.Head, uri);
+                using var response = await Client.SendAsync(
+                        request,
+                        HttpCompletionOption.ResponseHeadersRead,
+                        timeoutCancellation.Token)
+                    .ConfigureAwait(false);
+                Volatile.Write(ref _isWarm, 1);
+            }
+            finally
+            {
+                _warmUpGate.Release();
+            }
+        }
+
+        public void Dispose()
+        {
+            _warmUpGate.Dispose();
+            Client.Dispose();
+        }
     }
 }
