@@ -109,9 +109,9 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Grid SnapsToDevicePixels="True">
-            <Border x:Name="FocusRing" CornerRadius="9" BorderThickness="2"
+            <Border x:Name="FocusRing" CornerRadius="8" BorderThickness="1"
                     BorderBrush="Transparent" Background="Transparent" />
-            <Border x:Name="ButtonBorder" Margin="2" CornerRadius="7"
+            <Border x:Name="ButtonBorder" Margin="1" CornerRadius="7"
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
@@ -1102,7 +1102,8 @@
   <Style TargetType="DataGridRow">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <!-- A linha horizontal já é desenhada pelo DataGrid. Evita o traço duplo. -->
+    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Style.Triggers>
@@ -1253,12 +1254,9 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Grid Margin="2" SnapsToDevicePixels="True">
-            <Border CornerRadius="8" BorderThickness="2"
-                    BorderBrush="{DynamicResource FocusRingBrush}" />
-            <Border Margin="2" CornerRadius="6" BorderThickness="1"
-                    BorderBrush="{DynamicResource SidebarSelectedTextBrush}" />
-          </Grid>
+          <Border Margin="1" CornerRadius="8" BorderThickness="1"
+                  BorderBrush="{DynamicResource FocusRingBrush}"
+                  SnapsToDevicePixels="True" />
         </ControlTemplate>
       </Setter.Value>
     </Setter>

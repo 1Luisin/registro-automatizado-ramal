@@ -12,7 +12,7 @@ public sealed class ThemeService
     [
         ("AppBackgroundBrush", "#F2F5F8", "#0E1720"),
         ("SurfaceBrush", "#FFFFFFFF", "#182630"),
-        ("BorderBrush", "#7A8F9D", "#607583"),
+        ("BorderBrush", "#B5C0C7", "#40515D"),
         ("TextPrimaryBrush", "#10212D", "#F5F8FA"),
         ("TextSecondaryBrush", "#465966", "#C3CDD4"),
         ("InstitutionalBlueBrush", "#087A9F", "#5CC2EE"),

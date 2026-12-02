@@ -75,6 +75,7 @@ public sealed class ActiveCallsViewBindingTests
                 AssertIconGlyphRendering(application);
                 AssertDatePickerTextAreaIsTransparent(application);
                 AssertSmoothScrollingResources(application);
+                AssertSubtleBorders(application);
                 AssertNativeCloseHidesWindow();
             }
             finally
@@ -229,6 +230,47 @@ public sealed class ActiveCallsViewBindingTests
         Assert.True(VirtualizingPanel.GetIsVirtualizing(comboBox));
         Assert.Equal(VirtualizationMode.Recycling, VirtualizingPanel.GetVirtualizationMode(comboBox));
         Assert.Equal(ScrollUnit.Pixel, VirtualizingPanel.GetScrollUnit(comboBox));
+    }
+
+    private static void AssertSubtleBorders(Application application)
+    {
+        var themeService = new ThemeService();
+        themeService.Apply("Escuro");
+        var darkBorderBrush = Assert.IsType<System.Windows.Media.SolidColorBrush>(
+            application.FindResource("BorderBrush"));
+        Assert.Equal(
+            System.Windows.Media.Color.FromRgb(0x40, 0x51, 0x5D),
+            darkBorderBrush.Color);
+
+        themeService.Apply("Claro");
+        var borderBrush = Assert.IsType<System.Windows.Media.SolidColorBrush>(
+            application.FindResource("BorderBrush"));
+        Assert.Equal(
+            System.Windows.Media.Color.FromRgb(0xB5, 0xC0, 0xC7),
+            borderBrush.Color);
+
+        var row = new DataGridRow
+        {
+            Style = Assert.IsType<Style>(application.FindResource(typeof(DataGridRow)))
+        };
+        Assert.Equal(new Thickness(0), row.BorderThickness);
+
+        var button = new Button
+        {
+            Style = Assert.IsType<Style>(application.FindResource(typeof(Button)))
+        };
+        button.ApplyTemplate();
+        var focusRing = Assert.IsType<Border>(button.Template.FindName("FocusRing", button));
+        Assert.Equal(new Thickness(1), focusRing.BorderThickness);
+
+        var navigationFocus = Assert.IsType<Style>(
+            application.FindResource("NavigationKeyboardFocusStyle"));
+        var templateSetter = Assert.Single(
+            navigationFocus.Setters.OfType<Setter>(),
+            setter => setter.Property == Control.TemplateProperty);
+        var template = Assert.IsType<ControlTemplate>(templateSetter.Value);
+        var focusBorder = Assert.IsType<Border>(template.LoadContent());
+        Assert.Equal(new Thickness(1), focusBorder.BorderThickness);
     }
 
     private static CallDetailsModel CreateCallDetails()

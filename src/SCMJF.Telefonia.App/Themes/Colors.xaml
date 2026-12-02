@@ -12,7 +12,7 @@
   <Color x:Key="LightBackgroundColor">#F2F5F8</Color>
   <Color x:Key="DarkBackgroundColor">#0E1720</Color>
   <Color x:Key="SurfaceColor">#FFFFFFFF</Color>
-  <Color x:Key="BorderColor">#7A8F9D</Color>
+  <Color x:Key="BorderColor">#B5C0C7</Color>
   <Color x:Key="TextPrimaryColor">#10212D</Color>
   <Color x:Key="TextSecondaryColor">#465966</Color>
   <Color x:Key="FocusRingColor">#087A9F</Color>
