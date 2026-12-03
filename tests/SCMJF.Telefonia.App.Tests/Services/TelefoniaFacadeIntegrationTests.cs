@@ -311,6 +311,86 @@ public sealed class TelefoniaFacadeIntegrationTests
         Assert.Null(typeof(CommandAuditItem).GetProperty("CommandValue"));
     }
 
+    [Fact]
+    public async Task PostCallRecordIsPersistedAndFeedsFutureSelectors()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var startedAt = new DateTimeOffset(2026, 12, 3, 14, 0, 0, TimeSpan.Zero);
+        var call = await fixture.SeedCallAsync(
+            "real-post-call",
+            1,
+            CallStatus.Finished,
+            startedAt,
+            startedAt.AddMinutes(8),
+            establishedAt: startedAt.AddSeconds(4));
+
+        await fixture.Facade.SavePostCallRecordAsync(new PostCallRecordInput(
+            call.Id,
+            "19033",
+            "Tecnologia da Informação",
+            AttendanceTypeOptions.AnyDesk,
+            "987.654.321",
+            "Usuário sem acesso ao sistema",
+            "Suporte ao sistema",
+            "Credenciais revisadas e acesso restabelecido"), cancellationToken);
+
+        var saved = await fixture.GetPostCallRecordAsync(call.Id);
+        Assert.NotNull(saved);
+        Assert.Equal("19033", saved.Registration);
+        Assert.Equal(AttendanceTypeOptions.AnyDesk, saved.AttendanceType);
+        Assert.Equal("987.654.321", saved.IpOrCode);
+        var options = await fixture.Facade.GetPostCallFormOptionsAsync(cancellationToken);
+        Assert.Contains("19033", options.Registrations);
+        Assert.Contains("Tecnologia da Informação", options.Sectors);
+        Assert.Contains("Suporte ao sistema", options.Services);
+    }
+
+    [Fact]
+    public async Task CompletedRealCallRequestsPostCallFormButSimulationDoesNot()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var startedAt = new DateTimeOffset(2026, 12, 3, 14, 0, 0, TimeSpan.Zero);
+        var realCall = await fixture.SeedCallAsync(
+            "real-completed",
+            1,
+            CallStatus.Finished,
+            startedAt,
+            startedAt.AddMinutes(5),
+            establishedAt: startedAt.AddSeconds(3));
+        var simulation = await fixture.SeedCallAsync(
+            $"{SimulationCallIds.Prefix}completed",
+            1,
+            CallStatus.Finished,
+            startedAt,
+            startedAt.AddMinutes(2),
+            establishedAt: startedAt.AddSeconds(2));
+        var observed = new List<Guid>();
+        var postCallReceived = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var markerProcessed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.Facade.PostCallRequired += (_, context) =>
+        {
+            observed.Add(context.CallId);
+            postCallReceived.TrySetResult(true);
+        };
+        fixture.Facade.ActiveCallChanged += (_, item) =>
+        {
+            if (item.Id == simulation.Id)
+            {
+                markerProcessed.TrySetResult(true);
+            }
+        };
+
+        await fixture.Notifications.PublishAsync(new CallNotification(CallNotificationKind.Ended, realCall));
+        await postCallReceived.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        await fixture.Notifications.PublishAsync(new CallNotification(CallNotificationKind.Ended, simulation));
+        await fixture.Notifications.PublishAsync(new CallNotification(CallNotificationKind.Updated, simulation));
+        await markerProcessed.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+        Assert.Equal([realCall.Id], observed);
+    }
+
     private sealed class FacadeFixture : IAsyncDisposable
     {
         private readonly SqliteConnection _connection;
@@ -493,6 +573,13 @@ public sealed class TelefoniaFacadeIntegrationTests
                 ErrorMessageSanitized = error
             });
             await db.SaveChangesAsync();
+        }
+
+        public async Task<CallServiceRecord?> GetPostCallRecordAsync(Guid callId)
+        {
+            await using var db = await _factory.CreateDbContextAsync();
+            return await db.CallServiceRecords.AsNoTracking()
+                .SingleOrDefaultAsync(value => value.CallId == callId);
         }
 
         public async ValueTask DisposeAsync()

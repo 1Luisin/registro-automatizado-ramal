@@ -86,6 +86,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     public event EventHandler<ActiveCallItem>? IncomingCall;
     public event EventHandler<ActiveCallItem>? ActiveCallChanged;
     public event EventHandler<Guid>? CallEnded;
+    public event EventHandler<PostCallContext>? PostCallRequired;
 
     public async Task<DashboardSnapshot> GetDashboardAsync(CancellationToken cancellationToken = default)
     {
@@ -527,6 +528,99 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         return generator.GenerateAll(includeToken).ToDictionary(pair => TelephonyEventParser.ToActionUrlName(pair.Key), pair => pair.Value);
     }
 
+    public async Task<PostCallFormOptions> GetPostCallFormOptionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var registrations = await db.CallServiceRecords.AsNoTracking()
+            .Select(value => value.Registration)
+            .Distinct()
+            .OrderBy(value => value)
+            .ToListAsync(cancellationToken);
+        var savedSectors = await db.CallServiceRecords.AsNoTracking()
+            .Select(value => value.Sector)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var contactSectors = await db.Contacts.AsNoTracking()
+            .Where(value => value.IsActive && value.Department != null && value.Department != string.Empty)
+            .Select(value => value.Department!)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var services = await db.CallServiceRecords.AsNoTracking()
+            .Select(value => value.Service)
+            .Distinct()
+            .OrderBy(value => value)
+            .ToListAsync(cancellationToken);
+        var sectors = savedSectors.Concat(contactSectors)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        return new PostCallFormOptions(registrations, sectors, services);
+    }
+
+    public async Task SavePostCallRecordAsync(
+        PostCallRecordInput input,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var registration = RequireValue(input.Registration, "Matrícula", 80);
+        var sector = RequireValue(input.Sector, "Setor", 200);
+        var attendanceType = RequireValue(input.AttendanceType, "Tipo de atendimento", 80);
+        var report = RequireValue(input.Report, "Relato", 4000);
+        var service = RequireValue(input.Service, "Serviço", 240);
+        var performedService = RequireValue(input.PerformedService, "Serviço realizado", 6000);
+        if (!AttendanceTypeOptions.All.Contains(attendanceType, StringComparer.Ordinal))
+        {
+            throw new InvalidOperationException("Selecione um tipo de atendimento válido.");
+        }
+
+        var remoteAssistance = attendanceType is AttendanceTypeOptions.Vnc or AttendanceTypeOptions.AnyDesk;
+        var ipOrCode = string.IsNullOrWhiteSpace(input.IpOrCode) ? null : input.IpOrCode.Trim();
+        if (remoteAssistance && string.IsNullOrWhiteSpace(ipOrCode))
+        {
+            throw new InvalidOperationException("Informe o IP/CÓDIGO usado no atendimento remoto.");
+        }
+        if (ipOrCode is not null && (ipOrCode.Length > 120 || ipOrCode.Any(value => !char.IsDigit(value) && value != '.')))
+        {
+            throw new InvalidOperationException("IP/CÓDIGO aceita somente números e pontos.");
+        }
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var call = await db.Calls.AsNoTracking().SingleOrDefaultAsync(
+            value => value.Id == input.CallId,
+            cancellationToken) ?? throw new InvalidOperationException("A ligação não foi encontrada.");
+        if (call.CallId.StartsWith(SimulationCallIds.Prefix, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Ligações de simulação não aceitam registro de atendimento.");
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        var record = await db.CallServiceRecords.SingleOrDefaultAsync(
+            value => value.CallId == input.CallId,
+            cancellationToken);
+        if (record is null)
+        {
+            record = new CallServiceRecord
+            {
+                Id = Guid.NewGuid(),
+                CallId = input.CallId,
+                CreatedAtUtc = now
+            };
+            await db.CallServiceRecords.AddAsync(record, cancellationToken);
+        }
+
+        record.Registration = registration;
+        record.Sector = sector;
+        record.AttendanceType = attendanceType;
+        record.IpOrCode = remoteAssistance ? ipOrCode : null;
+        record.Report = report;
+        record.Service = service;
+        record.PerformedService = performedService;
+        record.UpdatedAtUtc = now;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     private void OnNotificationPublished(object? sender, CallNotification notification)
     {
         if (Volatile.Read(ref _disposed) == 0 && !_notificationChannel.Writer.TryWrite(notification))
@@ -546,6 +640,12 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
                     if (notification.Kind == CallNotificationKind.Ended)
                     {
                         CallEnded?.Invoke(this, notification.Call.Id);
+                        if (ShouldRequestPostCall(notification.Call) &&
+                            !await HasPostCallRecordAsync(notification.Call.Id, cancellationToken))
+                        {
+                            var context = await MapPostCallContextAsync(notification.Call, cancellationToken);
+                            PostCallRequired?.Invoke(this, context);
+                        }
                         continue;
                     }
 
@@ -568,6 +668,48 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
+    }
+
+    private async Task<bool> HasPostCallRecordAsync(Guid callId, CancellationToken cancellationToken)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.CallServiceRecords.AsNoTracking()
+            .AnyAsync(value => value.CallId == callId, cancellationToken);
+    }
+
+    private async Task<PostCallContext> MapPostCallContextAsync(Call call, CancellationToken cancellationToken)
+    {
+        var device = await _devices.GetByIdAsync(call.DeviceId, cancellationToken);
+        var contact = call.RemoteExtension is null
+            ? null
+            : await _contacts.GetActiveByExtensionAsync(call.RemoteExtension, cancellationToken);
+        return new PostCallContext(
+            call.Id,
+            contact?.Name ?? call.DisplayedRemoteName ?? call.CallerIdRaw ?? "Número desconhecido",
+            call.RemoteExtension ?? "-",
+            call.LocalExtension ?? device?.LocalExtension ?? "-",
+            device?.Name ?? "Telefone",
+            call.Direction.ToPortugueseLabel(),
+            ToLocal(call.StartedAtUtc ?? call.CreatedAtUtc),
+            ToLocal(call.TerminatedAtUtc ?? call.UpdatedAtUtc));
+    }
+
+    private static bool ShouldRequestPostCall(Call call) =>
+        !call.CallId.StartsWith(SimulationCallIds.Prefix, StringComparison.Ordinal) &&
+        (call.EstablishedAtUtc is not null || call.ConnectedDurationSeconds > 0 || call.TalkDurationSeconds > 0);
+
+    private static string RequireValue(string? value, string fieldName, int maximumLength)
+    {
+        var normalized = value?.Trim();
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            throw new InvalidOperationException($"Preencha o campo {fieldName}.");
+        }
+        if (normalized.Length > maximumLength)
+        {
+            throw new InvalidOperationException($"O campo {fieldName} excede o limite de {maximumLength} caracteres.");
+        }
+        return normalized;
     }
 
     private async Task<ActiveCallItem> MapActiveAsync(Call call, CancellationToken cancellationToken)

@@ -5,6 +5,7 @@ public interface ITelefoniaFacade
     event EventHandler<ActiveCallItem>? IncomingCall;
     event EventHandler<ActiveCallItem>? ActiveCallChanged;
     event EventHandler<Guid>? CallEnded;
+    event EventHandler<PostCallContext>? PostCallRequired;
 
     Task<DashboardSnapshot> GetDashboardAsync(CancellationToken cancellationToken = default);
     Task<CallSearchResult> SearchCallsAsync(CallSearchFilter filter, CancellationToken cancellationToken = default);
@@ -23,4 +24,6 @@ public interface ITelefoniaFacade
     Task<CommandResult> SendCommandAsync(Guid deviceId, Guid? callId, string commandType, string? overrideCommand = null, CancellationToken cancellationToken = default);
     Task SimulateAsync(string eventName, CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, string>> GenerateYealinkUrlsAsync(Guid deviceId, bool includeToken, CancellationToken cancellationToken = default);
+    Task<PostCallFormOptions> GetPostCallFormOptionsAsync(CancellationToken cancellationToken = default);
+    Task SavePostCallRecordAsync(PostCallRecordInput input, CancellationToken cancellationToken = default);
 }

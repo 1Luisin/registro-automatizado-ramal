@@ -73,6 +73,23 @@ public sealed class ActiveCallsViewBindingTests
                 AssertDialogUsesTheme(
                     new CallDetailsWindow(CreateCallDetails()),
                     expectedBackground);
+                var postCallViewModel = new PostCallFormViewModel(
+                    new PostCallContext(
+                        Guid.NewGuid(), "Arthur", "2197", "STJF-2199", "Yealink",
+                        "Recebida", new DateTime(2026, 12, 3, 10, 0, 0),
+                        new DateTime(2026, 12, 3, 10, 5, 0)),
+                    new PostCallFormOptions(["19033"], ["Tecnologia"], ["Suporte"]),
+                    new FakeTelefoniaFacade(),
+                    () => { });
+                var postCallWindow = new PostCallFormWindow { DataContext = postCallViewModel };
+                AssertDialogUsesTheme(postCallWindow, expectedBackground);
+                var remoteAccessPanel = Assert.IsType<StackPanel>(postCallWindow.FindName("RemoteAccessPanel"));
+                var remoteVisibilityBinding = Assert.IsType<Binding>(
+                    BindingOperations.GetBinding(remoteAccessPanel, UIElement.VisibilityProperty));
+                Assert.Equal("IsRemoteAssistance", remoteVisibilityBinding.Path?.Path);
+                Assert.False(postCallViewModel.IsRemoteAssistance);
+                postCallViewModel.AttendanceType = AttendanceTypeOptions.Vnc;
+                Assert.True(postCallViewModel.IsRemoteAssistance);
                 AssertIconGlyphRendering(application);
                 AssertDatePickerTextAreaIsTransparent(application);
                 AssertSmoothScrollingResources(application);

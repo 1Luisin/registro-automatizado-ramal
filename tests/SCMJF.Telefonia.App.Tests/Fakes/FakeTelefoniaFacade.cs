@@ -7,6 +7,7 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
     public event EventHandler<ActiveCallItem>? IncomingCall;
     public event EventHandler<ActiveCallItem>? ActiveCallChanged;
     public event EventHandler<Guid>? CallEnded;
+    public event EventHandler<PostCallContext>? PostCallRequired;
 
     public IReadOnlyList<ActiveCallItem> ActiveCalls { get; set; } = [];
     public IReadOnlyList<DeviceItem> Devices { get; set; } = [];
@@ -20,6 +21,8 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
     public Func<DeviceEditModel, CancellationToken, Task<DeviceItem>>? SaveDeviceHandler { get; set; }
     public Func<ContactItem, CancellationToken, Task<ContactItem>>? SaveContactHandler { get; set; }
     public Func<string, CancellationToken, Task>? SimulationHandler { get; set; }
+    public Func<PostCallRecordInput, CancellationToken, Task>? SavePostCallRecordHandler { get; set; }
+    public PostCallFormOptions PostCallOptions { get; set; } = new([], [], []);
     public int CommandCallCount { get; private set; }
     public int CredentialSaveCallCount { get; private set; }
     public int GetDevicesCallCount { get; private set; }
@@ -128,9 +131,17 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
         => Task.FromResult<IReadOnlyDictionary<string, string>>(
             new Dictionary<string, string>(StringComparer.Ordinal));
 
+    public Task<PostCallFormOptions> GetPostCallFormOptionsAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(PostCallOptions);
+
+    public Task SavePostCallRecordAsync(PostCallRecordInput input, CancellationToken cancellationToken = default)
+        => SavePostCallRecordHandler?.Invoke(input, cancellationToken) ?? Task.CompletedTask;
+
     public void RaiseIncomingCall(ActiveCallItem call) => IncomingCall?.Invoke(this, call);
 
     public void RaiseActiveCallChanged(ActiveCallItem call) => ActiveCallChanged?.Invoke(this, call);
 
     public void RaiseCallEnded(Guid callId) => CallEnded?.Invoke(this, callId);
+
+    public void RaisePostCallRequired(PostCallContext context) => PostCallRequired?.Invoke(this, context);
 }

@@ -145,3 +145,37 @@ public sealed record CallDetailsModel(
     IReadOnlyList<TimelineItem> Commands);
 
 public sealed record TimelineItem(DateTime LocalDateTime, string Type, string Description, string? RawData);
+
+public static class AttendanceTypeOptions
+{
+    public const string VoiceOnly = "Somente atendimento por voz.";
+    public const string Vnc = "VNC";
+    public const string AnyDesk = "ANYDESK";
+
+    public static IReadOnlyList<string> All { get; } = [VoiceOnly, Vnc, AnyDesk];
+}
+
+public sealed record PostCallContext(
+    Guid CallId,
+    string Name,
+    string RemoteExtension,
+    string LocalExtension,
+    string DeviceName,
+    string Direction,
+    DateTime StartedLocal,
+    DateTime EndedLocal);
+
+public sealed record PostCallFormOptions(
+    IReadOnlyList<string> Registrations,
+    IReadOnlyList<string> Sectors,
+    IReadOnlyList<string> Services);
+
+public sealed record PostCallRecordInput(
+    Guid CallId,
+    string Registration,
+    string Sector,
+    string AttendanceType,
+    string? IpOrCode,
+    string Report,
+    string Service,
+    string PerformedService);

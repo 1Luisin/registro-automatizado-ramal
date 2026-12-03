@@ -31,6 +31,7 @@ public partial class App : Application
     private bool _ownsSingleInstanceMutex;
     private TrayIconService? _tray;
     private IncomingCallPopupManager? _popupManager;
+    private PostCallPopupManager? _postCallPopupManager;
     private int _exitRequested;
     private int _processResourcesReleased;
     private int _exitWatchdogStarted;
@@ -165,6 +166,7 @@ public partial class App : Application
             // Assina alterações de dados e chamadas antes de iniciar o listener para não
             // perder INCOMING/ESTABLISHED durante a pequena janela de inicialização.
             _popupManager = _host.Services.GetRequiredService<IncomingCallPopupManager>();
+            _postCallPopupManager = _host.Services.GetRequiredService<PostCallPopupManager>();
 
             await _host.StartAsync();
             var listener = _host.Services.GetRequiredService<ITelephonyListenerControl>();
@@ -375,6 +377,7 @@ public partial class App : Application
         services.AddSingleton<MainWindow>();
         services.AddSingleton<TrayIconService>();
         services.AddSingleton<IncomingCallPopupManager>();
+        services.AddSingleton<PostCallPopupManager>();
         services.AddSingleton<ThemeService>();
     }
 

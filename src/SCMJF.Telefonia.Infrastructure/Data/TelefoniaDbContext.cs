@@ -11,6 +11,7 @@ public sealed class TelefoniaDbContext(DbContextOptions<TelefoniaDbContext> opti
     public DbSet<HoldInterval> HoldIntervals => Set<HoldInterval>();
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<CommandAudit> CommandAudits => Set<CommandAudit>();
+    public DbSet<CallServiceRecord> CallServiceRecords => Set<CallServiceRecord>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -29,6 +30,7 @@ public sealed class TelefoniaDbContext(DbContextOptions<TelefoniaDbContext> opti
         ConfigureHoldInterval(modelBuilder.Entity<HoldInterval>());
         ConfigureContact(modelBuilder.Entity<Contact>());
         ConfigureCommandAudit(modelBuilder.Entity<CommandAudit>());
+        ConfigureCallServiceRecord(modelBuilder.Entity<CallServiceRecord>());
     }
 
     private static void ConfigureDevice(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Device> entity)
@@ -128,5 +130,27 @@ public sealed class TelefoniaDbContext(DbContextOptions<TelefoniaDbContext> opti
         entity.HasIndex(value => value.CallId);
         entity.HasIndex(value => value.RequestedAtUtc);
         entity.HasOne<Device>().WithMany().HasForeignKey(value => value.DeviceId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureCallServiceRecord(
+        Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<CallServiceRecord> entity)
+    {
+        entity.ToTable("CallServiceRecords");
+        entity.HasKey(value => value.Id);
+        entity.Property(value => value.Registration).HasMaxLength(80).IsRequired();
+        entity.Property(value => value.Sector).HasMaxLength(200).IsRequired();
+        entity.Property(value => value.AttendanceType).HasMaxLength(80).IsRequired();
+        entity.Property(value => value.IpOrCode).HasMaxLength(120);
+        entity.Property(value => value.Report).HasMaxLength(4000).IsRequired();
+        entity.Property(value => value.Service).HasMaxLength(240).IsRequired();
+        entity.Property(value => value.PerformedService).HasMaxLength(6000).IsRequired();
+        entity.HasIndex(value => value.CallId).IsUnique();
+        entity.HasIndex(value => value.Registration);
+        entity.HasIndex(value => value.Sector);
+        entity.HasIndex(value => value.Service);
+        entity.HasOne<Call>()
+            .WithOne()
+            .HasForeignKey<CallServiceRecord>(value => value.CallId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
