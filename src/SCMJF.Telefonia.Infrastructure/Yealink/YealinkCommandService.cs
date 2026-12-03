@@ -16,12 +16,13 @@ public sealed class YealinkCommandService(
     TimeProvider timeProvider,
     ILogger<YealinkCommandService> logger) : IYealinkCommandService, IDisposable
 {
-    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(8);
-    private static readonly TimeSpan WarmUpTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan WarmUpTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan WarmUpFreshness = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan CommandQueueTimeout = TimeSpan.FromSeconds(1);
     private const string WarmUpCommand = "SCMJF_WARMUP";
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _deviceLocks = new();
-    private readonly ConcurrentDictionary<Guid, ClientHolder> _clients = new();
+    private readonly ConcurrentDictionary<Guid, YealinkCommandChannel> _clients = new();
 
     public async Task WarmUpAsync(Guid deviceId, CancellationToken cancellationToken = default)
     {
@@ -41,7 +42,11 @@ public sealed class YealinkCommandService(
             }
 
             var holder = GetOrCreateClient(device.Id, credential);
-            await holder.WarmUpAsync(BuildCommandUri(phoneAddress, WarmUpCommand), WarmUpTimeout, cancellationToken)
+            await holder.WarmUpAsync(
+                    BuildCommandUri(phoneAddress, WarmUpCommand),
+                    WarmUpTimeout,
+                    WarmUpFreshness,
+                    cancellationToken)
                 .ConfigureAwait(false);
             logger.LogDebug("Canal autenticado preparado para o telefone {DeviceId}", deviceId);
         }
@@ -101,7 +106,9 @@ public sealed class YealinkCommandService(
                 return await FinishAsync(audit, false, null, "Cadastre a credencial administrativa do Yealink antes de enviar comandos.", started, false, cancellationToken);
             }
 
-            var client = GetOrCreateClient(device.Id, credential).Client;
+            var holder = GetOrCreateClient(device.Id, credential);
+            holder.CancelWarmUp();
+            var client = holder.Client;
             var uri = BuildCommandUri(phoneAddress, request.CommandValue);
 
             logger.LogInformation(
@@ -112,6 +119,7 @@ public sealed class YealinkCommandService(
             timeout.CancelAfter(CommandTimeout);
             using var message = new HttpRequestMessage(HttpMethod.Get, uri);
             using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+            holder.MarkActivity();
             var status = (int)response.StatusCode;
             var sent = response.StatusCode == HttpStatusCode.OK;
             var physicalAuthorization = response.StatusCode == HttpStatusCode.Forbidden;
@@ -131,7 +139,7 @@ public sealed class YealinkCommandService(
                 "Tempo limite excedido no comando {CommandType} para o telefone {DeviceId}; a conexão será renovada",
                 request.CommandType,
                 request.DeviceId);
-            return await FinishAsync(audit, false, null, "O telefone não respondeu em 8 segundos. Verifique a rede e tente novamente; a conexão foi renovada.", started, false, CancellationToken.None);
+            return await FinishAsync(audit, false, null, "O telefone não respondeu em 5 segundos. Verifique a rede e tente novamente; a conexão foi renovada.", started, false, CancellationToken.None);
         }
         catch (HttpRequestException exception)
         {
@@ -151,9 +159,10 @@ public sealed class YealinkCommandService(
         }
     }
 
-    private ClientHolder GetOrCreateClient(Guid deviceId, YealinkCredential credential)
+    private YealinkCommandChannel GetOrCreateClient(Guid deviceId, YealinkCredential credential)
     {
-        if (_clients.TryGetValue(deviceId, out var existing) && existing.Matches(credential))
+        if (_clients.TryGetValue(deviceId, out var existing) &&
+            existing.Matches(credential.UserName, credential.Password))
         {
             return existing;
         }
@@ -165,7 +174,11 @@ public sealed class YealinkCommandService(
             AllowAutoRedirect = false,
             UseCookies = false
         };
-        var holder = new ClientHolder(credential.UserName, credential.Password, new HttpClient(handler, true) { Timeout = Timeout.InfiniteTimeSpan });
+        var holder = new YealinkCommandChannel(
+            credential.UserName,
+            credential.Password,
+            new HttpClient(handler, true) { Timeout = Timeout.InfiniteTimeSpan },
+            timeProvider);
         _clients.AddOrUpdate(deviceId, holder, (_, old) =>
         {
             old.Dispose();
@@ -224,59 +237,4 @@ public sealed class YealinkCommandService(
         foreach (var gate in _deviceLocks.Values) gate.Dispose();
     }
 
-    private sealed class ClientHolder(
-        string userName,
-        string password,
-        HttpClient client) : IDisposable
-    {
-        private readonly SemaphoreSlim _warmUpGate = new(1, 1);
-        private int _isWarm;
-
-        public HttpClient Client { get; } = client;
-
-        public bool Matches(YealinkCredential credential) =>
-            string.Equals(userName, credential.UserName, StringComparison.Ordinal) &&
-            string.Equals(password, credential.Password, StringComparison.Ordinal);
-
-        public async Task WarmUpAsync(
-            Uri uri,
-            TimeSpan timeout,
-            CancellationToken cancellationToken)
-        {
-            if (Volatile.Read(ref _isWarm) != 0)
-            {
-                return;
-            }
-
-            await _warmUpGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                if (Volatile.Read(ref _isWarm) != 0)
-                {
-                    return;
-                }
-
-                using var timeoutCancellation =
-                    CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                timeoutCancellation.CancelAfter(timeout);
-                using var request = new HttpRequestMessage(HttpMethod.Head, uri);
-                using var response = await Client.SendAsync(
-                        request,
-                        HttpCompletionOption.ResponseHeadersRead,
-                        timeoutCancellation.Token)
-                    .ConfigureAwait(false);
-                Volatile.Write(ref _isWarm, 1);
-            }
-            finally
-            {
-                _warmUpGate.Release();
-            }
-        }
-
-        public void Dispose()
-        {
-            _warmUpGate.Dispose();
-            Client.Dispose();
-        }
-    }
 }

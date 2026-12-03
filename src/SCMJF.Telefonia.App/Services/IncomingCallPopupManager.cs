@@ -11,6 +11,7 @@ namespace SCMJF.Telefonia.App.Services;
 
 public sealed class IncomingCallPopupManager : IDisposable
 {
+    private static readonly TimeSpan CommandChannelMaintenanceInterval = TimeSpan.FromSeconds(10);
     private readonly ITelefoniaFacade _facade;
     private readonly IYealinkCommandService _commands;
     private readonly ISettingsStore _settings;
@@ -22,7 +23,7 @@ public sealed class IncomingCallPopupManager : IDisposable
     private readonly HashSet<Guid> _terminalCalls = [];
     private readonly CancellationTokenSource _reconciliationCancellation = new();
     private readonly Task _reconciliationTask;
-    private readonly Task _commandWarmUpTask;
+    private readonly Task _commandChannelMaintenanceTask;
     private int _disposed;
 
     public IncomingCallPopupManager(
@@ -41,7 +42,7 @@ public sealed class IncomingCallPopupManager : IDisposable
         facade.ActiveCallChanged += OnActiveCallChanged;
         facade.CallEnded += OnCallEnded;
         _reconciliationTask = ReconcileActiveCallsAsync(_reconciliationCancellation.Token);
-        _commandWarmUpTask = WarmUpConfiguredDevicesAsync(_reconciliationCancellation.Token);
+        _commandChannelMaintenanceTask = MaintainCommandChannelsAsync(_reconciliationCancellation.Token);
     }
 
     private void OnIncomingCall(object? sender, ActiveCallItem call)
@@ -51,7 +52,6 @@ public sealed class IncomingCallPopupManager : IDisposable
             return;
         }
 
-        _ = WarmUpDeviceSafelyAsync(call.DeviceId, _reconciliationCancellation.Token);
         DispatchToUi(() => ApplyCall(call, activateWhenStageChanges: true));
     }
 
@@ -126,24 +126,41 @@ public sealed class IncomingCallPopupManager : IDisposable
             : PopupStage.None;
     }
 
-    private async Task WarmUpConfiguredDevicesAsync(CancellationToken cancellationToken)
+    private async Task MaintainCommandChannelsAsync(CancellationToken cancellationToken)
     {
-        try
+        using var timer = new PeriodicTimer(CommandChannelMaintenanceInterval);
+        while (!cancellationToken.IsCancellationRequested)
         {
-            var devices = await _facade.GetDevicesAsync(cancellationToken).ConfigureAwait(false);
-            var warmUps = devices
-                .Where(device => device.IsEnabled && device.HasCredential)
-                .Select(device => WarmUpDeviceSafelyAsync(device.Id, cancellationToken));
-            await Task.WhenAll(warmUps).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception)
-        {
-            _logger.LogDebug(
-                "Não foi possível preparar antecipadamente os canais de comando: {ExceptionType}",
-                exception.GetType().Name);
+            try
+            {
+                var devices = await _facade.GetDevicesAsync(cancellationToken).ConfigureAwait(false);
+                var warmUps = devices
+                    .Where(device => device.IsEnabled && device.HasCredential)
+                    .Select(device => WarmUpDeviceSafelyAsync(device.Id, cancellationToken));
+                await Task.WhenAll(warmUps).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogDebug(
+                    "Não foi possível manter os canais de comando preparados: {ExceptionType}",
+                    exception.GetType().Name);
+            }
+
+            try
+            {
+                if (!await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    break;
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
         }
     }
 
@@ -391,7 +408,7 @@ public sealed class IncomingCallPopupManager : IDisposable
         try
         {
             _reconciliationTask.GetAwaiter().GetResult();
-            _commandWarmUpTask.GetAwaiter().GetResult();
+            _commandChannelMaintenanceTask.GetAwaiter().GetResult();
         }
         catch (OperationCanceledException) when (_reconciliationCancellation.IsCancellationRequested)
         {
