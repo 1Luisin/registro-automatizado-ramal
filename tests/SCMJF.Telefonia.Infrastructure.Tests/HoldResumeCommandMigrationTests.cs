@@ -23,7 +23,7 @@ public sealed class HoldResumeCommandMigrationTests
             await db.Database.ExecuteSqlRawAsync(
                 """
                 INSERT INTO "Devices" (
-                    "Id", "Name", "MacAddress", "IpAddress", "LocalExtension",
+                    "Id", "Name", "MacAddress", "IpAddress", "LocalExtension", "Model",
                     "RegistrationStatus", "IsEnabled", "AllowedSourceIp",
                     "AnswerCommand", "RejectCommand", "EndCommand", "SpeakerCommand", "OkCommand",
                     "CreatedAtUtc", "UpdatedAtUtc")
@@ -33,6 +33,7 @@ public sealed class HoldResumeCommandMigrationTests
                     '805E0C22913E',
                     '172.18.93.168',
                     'STJF-2199',
+                    'SIP-T23G',
                     0,
                     1,
                     '172.18.93.168',
@@ -53,7 +54,7 @@ public sealed class HoldResumeCommandMigrationTests
         var device = await verification.Devices.AsNoTracking().SingleAsync(cancellationToken);
 
         Assert.Equal("F_HOLD", device.HoldCommand);
-        Assert.Equal("F1", device.ResumeCommand);
+        Assert.Equal("L1", device.ResumeCommand);
         Assert.Equal("ANSWER", device.AnswerCommand);
         Assert.Equal("CALLEND", device.EndCommand);
     }

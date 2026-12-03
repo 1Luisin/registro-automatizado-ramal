@@ -58,7 +58,7 @@ public sealed class DatabaseInitializer(
                 RejectCommand = "CANCEL",
                 EndCommand = "CALLEND",
                 HoldCommand = "F_HOLD",
-                ResumeCommand = "F1",
+                ResumeCommand = "L1",
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             });

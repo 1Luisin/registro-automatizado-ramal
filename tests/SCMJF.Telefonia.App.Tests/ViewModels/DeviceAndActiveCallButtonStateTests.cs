@@ -74,7 +74,7 @@ public sealed class DeviceAndActiveCallButtonStateTests
         Assert.Equal("172.18.93.168", viewModel.IpAddress);
         Assert.Equal("OK", viewModel.OkCommand);
         Assert.Equal("F_HOLD", viewModel.HoldCommand);
-        Assert.Equal("F1", viewModel.ResumeCommand);
+        Assert.Equal("L1", viewModel.ResumeCommand);
     }
 
     [Fact]
