@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         DpiChanged += (_, _) => ScheduleEnsureVisibleOnCurrentMonitor();
         StateChanged += (_, _) =>
         {
+            UpdateCaptionState();
             var minimizeToTray = DataContext is MainViewModel { MinimizeToTray: true };
             var lifecycleAction = MainWindowLifecyclePolicy.Evaluate(
                 MainWindowLifecycleTrigger.StateChanged,
@@ -42,6 +43,7 @@ public partial class MainWindow : Window
             }
         };
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        UpdateCaptionState();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -165,6 +167,28 @@ public partial class MainWindow : Window
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
         ScheduleEnsureVisibleOnCurrentMonitor();
+
+    private void OnMinimizeClicked(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
+    private void OnToggleMaximizeClicked(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+
+    private void OnCloseClicked(object sender, RoutedEventArgs e) => Close();
+
+    private void UpdateCaptionState()
+    {
+        if (MaximizeGlyph is null || RestoreGlyph is null)
+        {
+            return;
+        }
+
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeGlyph.Visibility = maximized ? Visibility.Collapsed : Visibility.Visible;
+        RestoreGlyph.Visibility = maximized ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     protected override void OnClosed(EventArgs e)
     {

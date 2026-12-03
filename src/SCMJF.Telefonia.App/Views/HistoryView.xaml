@@ -199,19 +199,23 @@
               <DataGridTextColumn Header="Tocando" Binding="{Binding RingDuration, Converter={StaticResource DurationDisplayConverter}}" Width="82" />
               <DataGridTextColumn Header="Conversado" Binding="{Binding TalkDuration, Converter={StaticResource DurationDisplayConverter}}" Width="88" />
               <DataGridTextColumn Header="Total" Binding="{Binding TotalDuration, Converter={StaticResource DurationDisplayConverter}}" Width="82" />
-              <DataGridTemplateColumn Header="Ações" CanUserSort="False" Width="98">
+              <DataGridTemplateColumn Header="Ações" CanUserSort="False" Width="92">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                      <Button Padding="7,4" MinHeight="30" Margin="0,0,4,0" ToolTip="Abrir detalhes"
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Button Style="{StaticResource TableIconButtonStyle}" Margin="0,0,4,0" ToolTip="Abrir detalhes"
                               Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
                               CommandParameter="{Binding}">
-                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A5;" />
+                        <Path Data="{StaticResource DetailsIconGeometry}" Stretch="Uniform"
+                              Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.35"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                       </Button>
-                      <Button Padding="7,4" MinHeight="30" ToolTip="Copiar ramal ou número"
+                      <Button Style="{StaticResource TableIconButtonStyle}" ToolTip="Copiar ramal ou número"
                               Command="{Binding DataContext.CopyExtensionCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
                               CommandParameter="{Binding}">
-                        <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8C8;" />
+                        <Path Data="{StaticResource CopyIconGeometry}" Stretch="Uniform"
+                              Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.35"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                       </Button>
                     </StackPanel>
                   </DataTemplate>

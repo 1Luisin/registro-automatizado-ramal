@@ -1,6 +1,12 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:behaviors="clr-namespace:SCMJF.Telefonia.App.Behaviors">
+  <!-- Ícones vetoriais compartilhados. Evitam glifos ausentes e permanecem nítidos em qualquer DPI. -->
+  <Geometry x:Key="DetailsIconGeometry">M2,1.5 L9.5,1.5 L14,6 L14,14.5 L2,14.5 Z M9.5,1.5 L9.5,6 L14,6 M5,9 L11,9 M5,12 L10,12</Geometry>
+  <Geometry x:Key="CopyIconGeometry">M5,1.5 L14.5,1.5 L14.5,11 L12,11 M1.5,5 L11,5 L11,14.5 L1.5,14.5 Z</Geometry>
+  <Geometry x:Key="SummaryIconGeometry">M2,2 L14,2 L14,14 L2,14 Z M5,6 L11,6 M5,9 L11,9 M5,12 L9,12</Geometry>
+  <Geometry x:Key="TimelineIconGeometry">M3.1,4.1 A6.5,6.5 0 1 1 2.1,8 M2,1.5 L2,5 L5.5,5 M8,4.5 L8,8 L11,10</Geometry>
+  <Geometry x:Key="CommandsIconGeometry">M2,2 L14,2 L14,14 L2,14 Z M5,5.5 L7.5,8 L5,10.5 M8.5,10.5 L11.5,10.5</Geometry>
   <!-- Base tipográfica e herança explícita de cor para páginas WPF. -->
   <Style TargetType="Window">
     <Setter Property="FontFamily" Value="Segoe UI" />
@@ -155,6 +161,67 @@
     <Setter Property="Background" Value="{DynamicResource DangerActionBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource DangerActionBrush}" />
+  </Style>
+
+  <Style x:Key="TableIconButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="7" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{DynamicResource InteractionOverlayBrush}" />
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True">
+        <Setter Property="Background" Value="{DynamicResource PressedOverlayBrush}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="WindowCaptionButtonStyle" TargetType="Button">
+    <Setter Property="Width" Value="46" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="Arrow" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{DynamicResource InteractionOverlayBrush}" />
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True">
+        <Setter Property="Background" Value="{DynamicResource PressedOverlayBrush}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="WindowCloseButtonStyle" TargetType="Button"
+         BasedOn="{StaticResource WindowCaptionButtonStyle}">
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="Foreground" Value="White" />
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True">
+        <Setter Property="Background" Value="#A92316" />
+        <Setter Property="Foreground" Value="White" />
+      </Trigger>
+    </Style.Triggers>
   </Style>
 
   <!-- Campos de entrada. -->
@@ -1143,13 +1210,13 @@
     </Setter>
   </Style>
 
-  <!-- Abas. -->
+  <!-- Abas modernas: superfície contínua, seleção por indicador e sem contornos segmentados. -->
   <Style TargetType="TabControl">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="14" />
+    <Setter Property="Padding" Value="16" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TabControl">
@@ -1159,11 +1226,11 @@
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <TabPanel x:Name="HeaderPanel" Grid.Row="0" IsItemsHost="True"
-                      Margin="0,0,0,-1" Panel.ZIndex="1" />
+                      Margin="0,0,0,8" Panel.ZIndex="1" />
             <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="0,8,8,8" Padding="{TemplateBinding Padding}">
+                    CornerRadius="10" Padding="{TemplateBinding Padding}">
               <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
             </Border>
           </Grid>
@@ -1174,39 +1241,45 @@
 
   <Style TargetType="TabItem">
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-    <Setter Property="Padding" Value="16,10" />
-    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Padding" Value="14,9" />
+    <Setter Property="Margin" Value="0,0,5,0" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TabItem">
-          <Border x:Name="TabBorder" CornerRadius="7,7,0,0"
-                  Background="{TemplateBinding Background}"
-                  BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="1,1,1,0"
-                  Padding="{TemplateBinding Padding}">
-            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"
-                              VerticalAlignment="Center" RecognizesAccessKey="True"
-                              TextElement.Foreground="{TemplateBinding Foreground}" />
-          </Border>
+          <Grid>
+            <Border x:Name="TabSurface" CornerRadius="7"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" RecognizesAccessKey="True"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
+            </Border>
+            <Border x:Name="SelectionIndicator" Height="2" CornerRadius="1"
+                    Margin="10,0" VerticalAlignment="Bottom"
+                    Background="{DynamicResource AccentForegroundBrush}"
+                    Visibility="Collapsed" />
+          </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource InfoSurfaceBrush}" />
+              <Setter TargetName="TabSurface" Property="Background" Value="{DynamicResource InteractionOverlayBrush}" />
               <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-              <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SurfaceBrush}" />
-              <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AccentForegroundBrush}" />
+              <Setter TargetName="TabSurface" Property="Background" Value="{DynamicResource InfoSurfaceBrush}" />
+              <Setter TargetName="SelectionIndicator" Property="Visibility" Value="Visible" />
               <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+              <Setter TargetName="TabSurface" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
-              <Setter TargetName="TabBorder" Property="Opacity" Value="0.45" />
+              <Setter TargetName="TabSurface" Property="Opacity" Value="0.45" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

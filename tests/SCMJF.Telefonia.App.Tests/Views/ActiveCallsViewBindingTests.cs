@@ -242,14 +242,14 @@ public sealed class ActiveCallsViewBindingTests
         var darkBorderBrush = Assert.IsType<System.Windows.Media.SolidColorBrush>(
             application.FindResource("BorderBrush"));
         Assert.Equal(
-            System.Windows.Media.Color.FromRgb(0x40, 0x51, 0x5D),
+            System.Windows.Media.Color.FromRgb(0x34, 0x46, 0x52),
             darkBorderBrush.Color);
 
         themeService.Apply("Claro");
         var borderBrush = Assert.IsType<System.Windows.Media.SolidColorBrush>(
             application.FindResource("BorderBrush"));
         Assert.Equal(
-            System.Windows.Media.Color.FromRgb(0xB5, 0xC0, 0xC7),
+            System.Windows.Media.Color.FromRgb(0xCB, 0xD4, 0xDA),
             borderBrush.Color);
 
         var row = new DataGridRow
