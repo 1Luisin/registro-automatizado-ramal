@@ -21,7 +21,7 @@ public sealed class Device
     public string SpeakerCommand { get; set; } = "SPEAKER";
     public string OkCommand { get; set; } = "OK";
     public string HoldCommand { get; set; } = "F_HOLD";
-    public string ResumeCommand { get; set; } = "L1";
+    public string ResumeCommand { get; set; } = "F2";
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
 }

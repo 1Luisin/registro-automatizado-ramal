@@ -82,6 +82,54 @@ public sealed class PersistentTelephonyEventProcessorTests
     }
 
     [Fact]
+    public async Task T23GUnholdSuffixUpdatesTheExistingHeldCall()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var temporary = new TemporaryApplicationDirectory();
+        var factory = await TestDatabase.CreateAsync(temporary.Paths);
+        var deviceRepository = new DeviceRepository(factory);
+        var callRepository = new CallRepository(factory);
+        var device = TestDevices.Create("805E0C22913E", "172.18.93.168");
+        await deviceRepository.AddAsync(device, cancellationToken);
+        using var settings = new JsonSettingsStore(temporary.Paths);
+        await settings.SaveAsync(new TelefoniaSettings { CorrelationWindowHours = 12 }, cancellationToken);
+        var processor = new PersistentTelephonyEventProcessor(
+            deviceRepository,
+            callRepository,
+            new RecordingNotificationPublisher(),
+            settings,
+            TimeProvider.System,
+            NullLogger<PersistentTelephonyEventProcessor>.Instance);
+        var receivedAt = new DateTimeOffset(2026, 12, 3, 13, 20, 57, TimeSpan.Zero);
+
+        var incoming = await processor.ProcessAsync(
+            CreateRawEvent(device, "INCOMING", "41996", "2197", receivedAt),
+            cancellationToken);
+        await processor.ProcessAsync(
+            CreateRawEvent(device, "ESTABLISHED", "41996", "2197", receivedAt.AddSeconds(2)),
+            cancellationToken);
+        var held = await processor.ProcessAsync(
+            CreateRawEvent(device, "HOLD", "41996", "2197", receivedAt.AddSeconds(4)),
+            cancellationToken);
+        var resumed = await processor.ProcessAsync(
+            CreateRawEvent(device, "UNHOLD", "41996c", "2197", receivedAt.AddSeconds(6)),
+            cancellationToken);
+
+        Assert.True(incoming.Succeeded, incoming.Error);
+        Assert.True(held.Succeeded, held.Error);
+        Assert.True(resumed.Succeeded, resumed.Error);
+        Assert.NotNull(incoming.Call);
+        Assert.NotNull(held.Call);
+        Assert.NotNull(resumed.Call);
+        Assert.Equal(incoming.Call.Id, held.Call.Id);
+        Assert.Equal(incoming.Call.Id, resumed.Call.Id);
+        Assert.Equal("41996", resumed.Call.CallId);
+        Assert.Equal(CallStatus.InProgress, resumed.Call.Status);
+        Assert.Empty(await callRepository.FindByCorrelationAsync(device.Id, "41996c", cancellationToken));
+        Assert.Single(await callRepository.FindByCorrelationAsync(device.Id, "41996", cancellationToken));
+    }
+
+    [Fact]
     public async Task ProcessAsyncSameCallIdFromTwoDevicesCreatesTwoIndependentCalls()
     {
         using var temporary = new TemporaryApplicationDirectory();

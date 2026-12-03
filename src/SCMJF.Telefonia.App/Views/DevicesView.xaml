@@ -332,7 +332,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                       <TextBlock Style="{StaticResource DeviceFieldLabelStyle}" Text="Despausar chamada" />
-                      <TextBox Text="{Binding ResumeCommand}" ToolTip="Tecla Action URI para retomar a chamada. Padrão estável do SIP-T23G: L1 (tecla da linha registrada)." />
+                      <TextBox Text="{Binding ResumeCommand}" ToolTip="Tecla Action URI para retomar a chamada. SIP-T23G STJF: F2 (segunda softkey, Cont)." />
                     </StackPanel>
                     <TextBlock Grid.Column="4" Style="{StaticResource MutedTextStyle}" FontSize="11"
                                VerticalAlignment="Bottom" Margin="0,0,0,9" TextWrapping="Wrap"

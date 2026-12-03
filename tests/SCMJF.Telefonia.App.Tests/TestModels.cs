@@ -51,5 +51,5 @@ internal static class TestModels
             "SPEAKER",
             "OK",
             "F_HOLD",
-            "L1");
+            "F2");
 }

@@ -54,7 +54,7 @@ public sealed class HoldResumeCommandMigrationTests
         var device = await verification.Devices.AsNoTracking().SingleAsync(cancellationToken);
 
         Assert.Equal("F_HOLD", device.HoldCommand);
-        Assert.Equal("L1", device.ResumeCommand);
+        Assert.Equal("F2", device.ResumeCommand);
         Assert.Equal("ANSWER", device.AnswerCommand);
         Assert.Equal("CALLEND", device.EndCommand);
     }

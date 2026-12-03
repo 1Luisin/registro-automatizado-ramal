@@ -26,7 +26,7 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
     [ObservableProperty] private string _speakerCommand = "SPEAKER";
     [ObservableProperty] private string _okCommand = "OK";
     [ObservableProperty] private string _holdCommand = "F_HOLD";
-    [ObservableProperty] private string _resumeCommand = "L1";
+    [ObservableProperty] private string _resumeCommand = "F2";
     [ObservableProperty] private bool _isEnabled = true;
     [ObservableProperty] private bool _includeTokenInUrls;
 
@@ -91,7 +91,7 @@ public partial class DevicesViewModel(ITelefoniaFacade facade) : OperationPageVi
         SpeakerCommand = "SPEAKER";
         OkCommand = "OK";
         HoldCommand = "F_HOLD";
-        ResumeCommand = "L1";
+        ResumeCommand = "F2";
         IsEnabled = true;
         StatusMessage = "Preencha os dados do novo telefone.";
     }

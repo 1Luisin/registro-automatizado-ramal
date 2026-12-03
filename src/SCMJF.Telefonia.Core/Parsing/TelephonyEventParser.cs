@@ -90,7 +90,7 @@ public sealed class TelephonyEventParser
             LocalUri = localUri,
             RemoteUri = remoteUri,
             DisplayedRemoteName = Get(values, "nome_remoto"),
-            CallId = Get(values, "call_id"),
+            CallId = NormalizeCallId(eventType, Get(values, "call_id")),
             CallerId = Get(values, "caller_id"),
             CalledNumber = calledNumber,
             Token = Get(values, "token"),
@@ -183,6 +183,22 @@ public sealed class TelephonyEventParser
 
     private static string? Get(Dictionary<string, string?> values, string key) =>
         values.TryGetValue(key, out var value) ? value : null;
+
+    private static string? NormalizeCallId(TelephonyEventType eventType, string? callId)
+    {
+        if (eventType != TelephonyEventType.Unhold ||
+            string.IsNullOrEmpty(callId) ||
+            callId.Length < 2 ||
+            callId[^1] is not ('c' or 'C'))
+        {
+            return callId;
+        }
+
+        var baseCallId = callId.AsSpan(0, callId.Length - 1);
+        return baseCallId.IndexOfAnyExceptInRange('0', '9') < 0
+            ? baseCallId.ToString()
+            : callId;
+    }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

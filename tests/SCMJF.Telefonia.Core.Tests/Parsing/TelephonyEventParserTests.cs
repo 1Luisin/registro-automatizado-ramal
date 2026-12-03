@@ -92,4 +92,23 @@ public sealed class TelephonyEventParserTests
         Assert.Equal("172.18.93.168", result.EffectivePhoneIp);
         Assert.True(result.IsDeviceEvent);
     }
+
+    [Theory]
+    [InlineData("UNHOLD", "41996c", "41996")]
+    [InlineData("UN_HOLD", "41996C", "41996")]
+    [InlineData("UNHOLD", "abc", "abc")]
+    [InlineData("HOLD", "41996c", "41996c")]
+    public void Parse_NormalizesT23GUnholdCallIdSuffix(
+        string eventName,
+        string callId,
+        string expected)
+    {
+        var result = _parser.Parse(new Dictionary<string, string?>
+        {
+            ["evento"] = eventName,
+            ["call_id"] = callId
+        }, Now);
+
+        Assert.Equal(expected, result.CallId);
+    }
 }
