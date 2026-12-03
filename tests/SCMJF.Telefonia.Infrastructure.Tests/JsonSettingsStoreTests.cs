@@ -18,7 +18,11 @@ public sealed class JsonSettingsStoreTests
             CorrelationWindowHours = 24,
             BackupRetentionDays = 14,
             Theme = "Escuro",
-            DurationFormat = "compacto"
+            DurationFormat = "compacto",
+            OracleCatalogEnabled = true,
+            OracleDataSource = "bd01:1521/prd",
+            OracleUserId = "DBAMV",
+            OraclePasswordConfigured = true
         };
 
         using (var writer = new JsonSettingsStore(temporary.Paths))
@@ -40,6 +44,10 @@ public sealed class JsonSettingsStoreTests
         Assert.True(loaded.ReceiverTokenConfigured);
         Assert.Equal("Escuro", loaded.Theme);
         Assert.Equal("compacto", loaded.DurationFormat);
+        Assert.True(loaded.OracleCatalogEnabled);
+        Assert.Equal("bd01:1521/prd", loaded.OracleDataSource);
+        Assert.Equal("DBAMV", loaded.OracleUserId);
+        Assert.True(loaded.OraclePasswordConfigured);
         Assert.False(File.Exists(temporary.Paths.SettingsPath + ".tmp"));
 
         var json = await File.ReadAllTextAsync(temporary.Paths.SettingsPath);

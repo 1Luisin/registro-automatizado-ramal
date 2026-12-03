@@ -13,6 +13,7 @@ using SCMJF.Telefonia.Core.Utilities;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 using SCMJF.Telefonia.Infrastructure.Data;
 using SCMJF.Telefonia.Infrastructure.Events;
+using SCMJF.Telefonia.Infrastructure.Oracle;
 using SCMJF.Telefonia.Infrastructure.Security;
 using SCMJF.Telefonia.Listener;
 
@@ -36,6 +37,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     private readonly ListenerConfigurationCoordinator _listenerConfiguration;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TelefoniaFacade> _logger;
+    private readonly IOracleCatalogReader _oracleCatalogReader;
     private readonly CallOccurrenceEventSelector _occurrenceEventSelector = new();
     private readonly Channel<CallNotification> _notificationChannel = Channel.CreateUnbounded<CallNotification>(
         new UnboundedChannelOptions
@@ -62,6 +64,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         CallNotificationHub notifications,
         ITelephonyListenerControl listenerControl,
         ListenerConfigurationCoordinator listenerConfiguration,
+        IOracleCatalogReader oracleCatalogReader,
         TimeProvider timeProvider,
         ILogger<TelefoniaFacade> logger)
     {
@@ -77,6 +80,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         _notifications = notifications;
         _listenerControl = listenerControl;
         _listenerConfiguration = listenerConfiguration;
+        _oracleCatalogReader = oracleCatalogReader;
         _timeProvider = timeProvider;
         _logger = logger;
         notifications.NotificationPublished += OnNotificationPublished;
@@ -532,7 +536,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-        var registrations = await db.CallServiceRecords.AsNoTracking()
+        var localRegistrations = await db.CallServiceRecords.AsNoTracking()
             .Select(value => value.Registration)
             .Distinct()
             .OrderBy(value => value)
@@ -546,18 +550,71 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             .Select(value => value.Department!)
             .Distinct()
             .ToListAsync(cancellationToken);
-        var services = await db.CallServiceRecords.AsNoTracking()
+        var localServices = await db.CallServiceRecords.AsNoTracking()
             .Select(value => value.Service)
             .Distinct()
             .OrderBy(value => value)
             .ToListAsync(cancellationToken);
-        var sectors = savedSectors.Concat(contactSectors)
+        var localSectors = savedSectors.Concat(contactSectors)
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.CurrentCultureIgnoreCase)
             .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-        return new PostCallFormOptions(registrations, sectors, services);
+
+        if (!_settings.Current.OracleCatalogEnabled)
+        {
+            return new PostCallFormOptions(localRegistrations, localSectors, localServices);
+        }
+
+        try
+        {
+            var password = await _secrets.GetAsync(
+                OracleCatalogCredentials.PasswordSecretKey,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                return new PostCallFormOptions(
+                    localRegistrations,
+                    localSectors,
+                    localServices,
+                    "Catálogos Oracle ativados, mas a credencial ainda não foi configurada. Usando dados locais.");
+            }
+
+            var oracle = await _oracleCatalogReader.ReadAsync(
+                _settings.Current.OracleDataSource,
+                _settings.Current.OracleUserId,
+                password,
+                cancellationToken);
+            return new PostCallFormOptions(
+                MergeCatalog(oracle.Registrations, localRegistrations),
+                MergeCatalog(oracle.Sectors, localSectors),
+                MergeCatalog(oracle.Services, localServices));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                "Falha ao carregar os catálogos Oracle somente leitura: {Error}",
+                SensitiveDataSanitizer.SanitizeException(exception));
+            return new PostCallFormOptions(
+                localRegistrations,
+                localSectors,
+                localServices,
+                "O Oracle não respondeu. O formulário continua com os dados locais já conhecidos.");
+        }
     }
+
+    private static IReadOnlyList<string> MergeCatalog(
+        IReadOnlyList<string> oracleValues,
+        IReadOnlyList<string> localValues)
+        => oracleValues
+            .Concat(localValues)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
 
     public async Task SavePostCallRecordAsync(
         PostCallRecordInput input,

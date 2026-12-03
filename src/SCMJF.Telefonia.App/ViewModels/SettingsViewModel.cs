@@ -9,6 +9,7 @@ using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.Core.Abstractions;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 using SCMJF.Telefonia.Infrastructure.Maintenance;
+using SCMJF.Telefonia.Infrastructure.Oracle;
 using SCMJF.Telefonia.Infrastructure.Windows;
 using SCMJF.Telefonia.Listener;
 
@@ -24,6 +25,7 @@ public partial class SettingsViewModel : OperationPageViewModel
     private readonly ApplicationPaths _paths;
     private readonly ListenerConfigurationCoordinator _listenerConfiguration;
     private readonly ThemeService _themeService;
+    private readonly IOracleCatalogReader _oracleCatalogReader;
 
     [ObservableProperty] private string _listenAddress = "0.0.0.0";
     [ObservableProperty] private int _port = 8088;
@@ -42,6 +44,11 @@ public partial class SettingsViewModel : OperationPageViewModel
     [ObservableProperty] private bool _automaticDailyBackup = true;
     [ObservableProperty] private int _backupRetentionDays = 30;
     [ObservableProperty] private string _durationFormat = "hh:mm:ss";
+    [ObservableProperty] private bool _oracleCatalogEnabled;
+    [ObservableProperty] private string _oracleDataSource = "bd01:1521/prd";
+    [ObservableProperty] private string _oracleUserId = "DBAMV";
+    [ObservableProperty] private bool _oraclePasswordConfigured;
+    [ObservableProperty] private string? _newOraclePassword;
 
     public SettingsViewModel(
         ISettingsStore settingsStore,
@@ -50,7 +57,8 @@ public partial class SettingsViewModel : OperationPageViewModel
         IDatabaseMaintenanceService maintenance,
         ApplicationPaths paths,
         ListenerConfigurationCoordinator listenerConfiguration,
-        ThemeService themeService)
+        ThemeService themeService,
+        IOracleCatalogReader oracleCatalogReader)
     {
         _settingsStore = settingsStore;
         _secretStore = secretStore;
@@ -59,6 +67,7 @@ public partial class SettingsViewModel : OperationPageViewModel
         _paths = paths;
         _listenerConfiguration = listenerConfiguration;
         _themeService = themeService;
+        _oracleCatalogReader = oracleCatalogReader;
         LoadValues(settingsStore.Current);
     }
 
@@ -70,6 +79,9 @@ public partial class SettingsViewModel : OperationPageViewModel
     {
         var settings = await _settingsStore.LoadAsync(cancellationToken);
         settings.ReceiverTokenConfigured = await _secretStore.ExistsAsync(ListenerTokenKey, cancellationToken);
+        settings.OraclePasswordConfigured = await _secretStore.ExistsAsync(
+            OracleCatalogCredentials.PasswordSecretKey,
+            cancellationToken);
         LoadValues(settings);
     });
 
@@ -87,6 +99,21 @@ public partial class SettingsViewModel : OperationPageViewModel
         if (RequireToken && !hasToken)
         {
             throw new InvalidOperationException("Informe um token antes de exigir token nos eventos.");
+        }
+
+        var hasOraclePassword = OraclePasswordConfigured;
+        if (!string.IsNullOrWhiteSpace(NewOraclePassword))
+        {
+            await _secretStore.SaveAsync(
+                OracleCatalogCredentials.PasswordSecretKey,
+                NewOraclePassword);
+            NewOraclePassword = null;
+            hasOraclePassword = true;
+        }
+
+        if (OracleCatalogEnabled && !hasOraclePassword)
+        {
+            throw new InvalidOperationException("Informe a senha do usuário Oracle antes de ativar os catálogos.");
         }
 
         var settings = new TelefoniaSettings
@@ -107,7 +134,11 @@ public partial class SettingsViewModel : OperationPageViewModel
             AutomaticDailyBackup = AutomaticDailyBackup,
             BackupRetentionDays = BackupRetentionDays,
             NotificationsPaused = _settingsStore.Current.NotificationsPaused,
-            DurationFormat = DurationFormat
+            DurationFormat = DurationFormat,
+            OracleCatalogEnabled = OracleCatalogEnabled,
+            OracleDataSource = OracleDataSource.Trim(),
+            OracleUserId = OracleUserId.Trim(),
+            OraclePasswordConfigured = hasOraclePassword
         };
         settings.Validate();
         await _settingsStore.SaveAsync(settings);
@@ -122,8 +153,47 @@ public partial class SettingsViewModel : OperationPageViewModel
             mainViewModel.ReceiverAddress = $"{ReceiverAddress}:{Port}";
         }
         ReceiverTokenConfigured = hasToken;
-        StatusMessage = "Configurações salvas e receptor reiniciado com os novos dados.";
+        OraclePasswordConfigured = hasOraclePassword;
+        StatusMessage = "Configurações salvas. O receptor e os catálogos foram atualizados.";
     });
+
+    [RelayCommand]
+    private Task TestOracleCatalogAsync() => RunBusyAsync(async () =>
+    {
+        var password = !string.IsNullOrWhiteSpace(NewOraclePassword)
+            ? NewOraclePassword
+            : await _secretStore.GetAsync(OracleCatalogCredentials.PasswordSecretKey);
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException("Informe a senha do usuário Oracle para testar a conexão.");
+        }
+
+        var catalog = await _oracleCatalogReader.ReadAsync(
+            OracleDataSource.Trim(),
+            OracleUserId.Trim(),
+            password);
+        StatusMessage =
+            $"Oracle validado em modo somente leitura: {catalog.Registrations.Count} matrículas, " +
+            $"{catalog.Sectors.Count} setores e {catalog.Services.Count} serviços.";
+    });
+
+    [RelayCommand]
+    private async Task RemoveOraclePasswordAsync()
+    {
+        if (OracleCatalogEnabled)
+        {
+            ErrorMessage = "Desative os catálogos Oracle antes de remover a credencial.";
+            return;
+        }
+
+        await RunBusyAsync(async () =>
+        {
+            await _secretStore.RemoveAsync(OracleCatalogCredentials.PasswordSecretKey);
+            NewOraclePassword = null;
+            OraclePasswordConfigured = false;
+            StatusMessage = "Credencial Oracle removida do armazenamento protegido.";
+        });
+    }
 
     [RelayCommand]
     private async Task RemoveTokenAsync()
@@ -256,5 +326,9 @@ public partial class SettingsViewModel : OperationPageViewModel
         AutomaticDailyBackup = settings.AutomaticDailyBackup;
         BackupRetentionDays = settings.BackupRetentionDays;
         DurationFormat = settings.DurationFormat;
+        OracleCatalogEnabled = settings.OracleCatalogEnabled;
+        OracleDataSource = settings.OracleDataSource;
+        OracleUserId = settings.OracleUserId;
+        OraclePasswordConfigured = settings.OraclePasswordConfigured;
     }
 }

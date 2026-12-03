@@ -19,6 +19,10 @@ public sealed class TelefoniaSettings
     public int BackupRetentionDays { get; set; } = 30;
     public bool NotificationsPaused { get; set; }
     public string DurationFormat { get; set; } = "hh:mm:ss";
+    public bool OracleCatalogEnabled { get; set; }
+    public string OracleDataSource { get; set; } = "bd01:1521/prd";
+    public string OracleUserId { get; set; } = "DBAMV";
+    public bool OraclePasswordConfigured { get; set; }
 
     public Uri GetPublicBaseUri()
         => new($"http://{ReceiverAddress}:{Port}/api/telefonia/evento", UriKind.Absolute);
@@ -59,6 +63,17 @@ public sealed class TelefoniaSettings
         if (Theme is not ("System" or "Claro" or "Escuro") || DurationFormat is not ("hh:mm:ss" or "compacto"))
         {
             throw new InvalidOperationException("Tema ou formato de duração inválido.");
+        }
+
+        if (OracleCatalogEnabled &&
+            (string.IsNullOrWhiteSpace(OracleDataSource) || string.IsNullOrWhiteSpace(OracleUserId)))
+        {
+            throw new InvalidOperationException("Informe o servidor e o usuário do catálogo Oracle.");
+        }
+
+        if (OracleDataSource.Length > 256 || OracleUserId.Length > 128)
+        {
+            throw new InvalidOperationException("Servidor ou usuário do catálogo Oracle excede o tamanho permitido.");
         }
     }
 }

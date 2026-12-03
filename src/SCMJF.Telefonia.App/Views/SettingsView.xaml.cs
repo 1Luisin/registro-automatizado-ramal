@@ -19,6 +19,7 @@ public partial class SettingsView : System.Windows.Controls.UserControl
         AttachViewModel(e.NewValue as SettingsViewModel);
 
         TokenPasswordBox.Clear();
+        OraclePasswordBox.Clear();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -32,11 +33,26 @@ public partial class SettingsView : System.Windows.Controls.UserControl
         }
     }
 
+    private void OnOraclePasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.NewOraclePassword = OraclePasswordBox.Password;
+        }
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SettingsViewModel.NewToken) && string.IsNullOrEmpty(_viewModel?.NewToken))
         {
             Dispatcher.InvokeAsync(TokenPasswordBox.Clear);
+        }
+
+
+        if (e.PropertyName == nameof(SettingsViewModel.NewOraclePassword) &&
+            string.IsNullOrEmpty(_viewModel?.NewOraclePassword))
+        {
+            Dispatcher.InvokeAsync(OraclePasswordBox.Clear);
         }
     }
 

@@ -11,6 +11,7 @@ using SCMJF.Telefonia.Core.Utilities;
 using SCMJF.Telefonia.Infrastructure.Configuration;
 using SCMJF.Telefonia.Infrastructure.Data;
 using SCMJF.Telefonia.Infrastructure.Events;
+using SCMJF.Telefonia.Infrastructure.Oracle;
 using SCMJF.Telefonia.Infrastructure.Security;
 using SCMJF.Telefonia.Listener;
 
@@ -347,6 +348,40 @@ public sealed class TelefoniaFacadeIntegrationTests
     }
 
     [Fact]
+    public async Task PostCallSelectorsMergeReadOnlyOracleCatalogsWithLocalHistory()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var oracle = new RecordingOracleCatalogReader
+        {
+            Result = new OracleCatalogSnapshot(
+                ["19033 - LUIS TESTE"],
+                ["12 - TECNOLOGIA DA INFORMACAO"],
+                ["479 - TI - ATENDIMENTO TELEFONICO"])
+        };
+        await using var fixture = await FacadeFixture.CreateAsync(
+            new TelefoniaSettings
+            {
+                CorrelationWindowHours = 6,
+                OracleCatalogEnabled = true,
+                OracleDataSource = "bd01:1521/prd",
+                OracleUserId = "DBAMV",
+                OraclePasswordConfigured = true
+            },
+            oracle,
+            "senha-protegida");
+
+        var options = await fixture.Facade.GetPostCallFormOptionsAsync(cancellationToken);
+
+        Assert.Contains("19033 - LUIS TESTE", options.Registrations);
+        Assert.Contains("12 - TECNOLOGIA DA INFORMACAO", options.Sectors);
+        Assert.Contains("479 - TI - ATENDIMENTO TELEFONICO", options.Services);
+        Assert.Null(options.CatalogNotice);
+        Assert.Equal(1, oracle.CallCount);
+        Assert.Equal("bd01:1521/prd", oracle.DataSource);
+        Assert.Equal("DBAMV", oracle.UserId);
+    }
+
+    [Fact]
     public async Task CompletedRealCallRequestsPostCallFormButSimulationDoesNot()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -423,7 +458,10 @@ public sealed class TelefoniaFacadeIntegrationTests
         public RecordingEventChannel EventChannel { get; }
         public CallNotificationHub Notifications { get; }
 
-        public static async Task<FacadeFixture> CreateAsync()
+        public static async Task<FacadeFixture> CreateAsync(
+            TelefoniaSettings? initialSettings = null,
+            IOracleCatalogReader? oracleCatalogReader = null,
+            string? oraclePassword = null)
         {
             var connection = new SqliteConnection("Data Source=:memory:");
             await connection.OpenAsync();
@@ -457,8 +495,13 @@ public sealed class TelefoniaFacadeIntegrationTests
 
             var devices = new DeviceRepository(factory);
             var contacts = new ContactRepository(factory);
-            var settings = new MemorySettingsStore(new TelefoniaSettings { CorrelationWindowHours = 6 });
+            var settings = new MemorySettingsStore(
+                initialSettings ?? new TelefoniaSettings { CorrelationWindowHours = 6 });
             var secrets = new MemorySecretStore();
+            if (!string.IsNullOrWhiteSpace(oraclePassword))
+            {
+                await secrets.SaveAsync(OracleCatalogCredentials.PasswordSecretKey, oraclePassword);
+            }
             var listener = new TestListenerControl();
             var monitor = new RuntimeTelephonyListenerOptionsMonitor(new TelephonyListenerOptions());
             var listenerConfiguration = new ListenerConfigurationCoordinator(monitor, settings, secrets, devices, listener);
@@ -479,6 +522,7 @@ public sealed class TelefoniaFacadeIntegrationTests
                 notifications,
                 listener,
                 listenerConfiguration,
+                oracleCatalogReader ?? new OracleCatalogReader(),
                 new FixedTimeProvider(new DateTimeOffset(2026, 7, 24, 15, 0, 0, TimeSpan.Zero)),
                 NullLogger<TelefoniaFacade>.Instance);
             return new FacadeFixture(
@@ -640,6 +684,28 @@ public sealed class TelefoniaFacadeIntegrationTests
         public string? LastError => null;
         public Task StartListenerAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task StopListenerAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class RecordingOracleCatalogReader : IOracleCatalogReader
+    {
+        public OracleCatalogSnapshot Result { get; init; } = new([], [], []);
+        public int CallCount { get; private set; }
+        public string? DataSource { get; private set; }
+        public string? UserId { get; private set; }
+
+        public Task<OracleCatalogSnapshot> ReadAsync(
+            string dataSource,
+            string userId,
+            string password,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Assert.Equal("senha-protegida", password);
+            CallCount++;
+            DataSource = dataSource;
+            UserId = userId;
+            return Task.FromResult(Result);
+        }
     }
 
     private sealed class RecordingCommandService : IYealinkCommandService

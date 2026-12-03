@@ -138,6 +138,23 @@ Atualizar ou desinstalar o aplicativo não deve remover esses diretórios. A res
 
 Os nomes exatos dos menus variam entre modelo, firmware e idioma. Faça backup da configuração do telefone antes de alterações em lote.
 
+## Configurar os catálogos Oracle
+
+O formulário de pós-atendimento pode carregar opções do MV sem gravar no Oracle:
+
+- matrículas ativas de `DBASGU.USUARIOS`, exibidas como `matrícula - nome completo`;
+- setores ativos de `DBAMV.SETOR`;
+- tipos de serviço de `DBAMV.TIPO_OS`.
+
+Em **Configurações → Catálogos Oracle (somente leitura)**, confirme o servidor,
+informe um usuário com permissão de `SELECT` nessas três tabelas e digite a senha.
+Use **Testar leitura dos catálogos** antes de habilitar a opção. A senha é protegida
+por DPAPI para o usuário atual do Windows e não é salva no JSON de configurações.
+
+As consultas são constantes, a sessão é aberta como transação somente leitura e o
+aplicativo não expõe comandos SQL livres. Se o Oracle estiver indisponível, o
+formulário continua usando os valores já conhecidos no banco local.
+
 ## Configurar o firewall
 
 Visualize a alteração sem aplicá-la:

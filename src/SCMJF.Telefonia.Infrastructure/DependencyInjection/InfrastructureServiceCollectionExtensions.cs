@@ -5,6 +5,7 @@ using SCMJF.Telefonia.Infrastructure.Configuration;
 using SCMJF.Telefonia.Infrastructure.Data;
 using SCMJF.Telefonia.Infrastructure.Events;
 using SCMJF.Telefonia.Infrastructure.Maintenance;
+using SCMJF.Telefonia.Infrastructure.Oracle;
 using SCMJF.Telefonia.Infrastructure.Security;
 using SCMJF.Telefonia.Infrastructure.Windows;
 using SCMJF.Telefonia.Infrastructure.Yealink;
@@ -27,6 +28,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IWindowsStartupService, WindowsStartupService>();
         services.AddSingleton<IDatabaseMaintenanceService, SqliteMaintenanceService>();
         services.AddSingleton<IDiagnosticPackageService, DiagnosticPackageService>();
+        services.AddSingleton<IOracleCatalogReader, OracleCatalogReader>();
 
         var connectionString = $"Data Source={paths.DatabasePath};Cache=Shared;Foreign Keys=True;Pooling=True;Default Timeout=5";
         services.AddPooledDbContextFactory<TelefoniaDbContext>(options =>

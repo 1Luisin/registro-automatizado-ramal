@@ -73,6 +73,7 @@
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Border Style="{StaticResource SettingsCardStyle}">
@@ -333,6 +334,119 @@
                 <StackPanel Orientation="Horizontal">
                   <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74D;" Margin="0,0,7,0" />
                   <AccessText Text="_Remover regra" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource SettingsCardStyle}" Margin="0,8,0,6">
+          <StackPanel>
+            <Grid Margin="0,0,0,15">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Border Width="34" Height="34" CornerRadius="17" Background="#1434D399"
+                      Margin="0,0,10,0">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Style="{StaticResource IconGlyphStyle}" FontSize="16"
+                           Foreground="{DynamicResource SuccessBrush}" Text="&#xE8A5;" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource SettingsCardTitleStyle}"
+                           Text="Catálogos Oracle (somente leitura)" />
+                <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
+                           Text="Matrículas, setores e tipos de serviço do MV" />
+              </StackPanel>
+              <CheckBox Grid.Column="2" VerticalAlignment="Center"
+                        IsChecked="{Binding OracleCatalogEnabled}"
+                        Content="_Usar catálogos Oracle" />
+            </Grid>
+
+            <Border Padding="13" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="1">
+              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap"
+                         Text="A integração executa apenas SELECT em DBASGU.USUARIOS, DBAMV.SETOR e DBAMV.TIPO_OS. Se o Oracle estiver indisponível, o formulário continua usando os dados locais já conhecidos." />
+            </Border>
+
+            <Grid Margin="0,15,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}"
+                           Text="Servidor Oracle (host:porta/serviço)" />
+                <TextBox Text="{Binding OracleDataSource, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Usuário Oracle" />
+                <TextBox Text="{Binding OracleUserId, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Senha Oracle" />
+                <PasswordBox x:Name="OraclePasswordBox"
+                             PasswordChanged="OnOraclePasswordChanged"
+                             Style="{StaticResource SettingsPasswordBoxStyle}"
+                             ToolTip="Deixe em branco para manter a credencial protegida atual" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                <Border Padding="10,7" CornerRadius="7" Background="{DynamicResource AppBackgroundBrush}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Margin="0,0,7,0">
+                      <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                          <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding OraclePasswordConfigured}" Value="True">
+                              <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock FontSize="11" FontWeight="SemiBold">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Text" Value="Credencial ainda não salva" />
+                          <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding OraclePasswordConfigured}" Value="True">
+                              <Setter Property="Text" Value="Credencial protegida pelo Windows" />
+                              <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
+
+            <WrapPanel Margin="0,15,0,0">
+              <Button Style="{StaticResource PrimaryButtonStyle}"
+                      Command="{Binding TestOracleCatalogCommand}" Margin="0,0,8,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE73E;" Margin="0,0,7,0" />
+                  <AccessText Text="_Testar leitura dos catálogos" />
+                </StackPanel>
+              </Button>
+              <Button Command="{Binding RemoveOraclePasswordCommand}" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE74D;" Margin="0,0,7,0" />
+                  <AccessText Text="Remover _credencial Oracle" />
                 </StackPanel>
               </Button>
             </WrapPanel>

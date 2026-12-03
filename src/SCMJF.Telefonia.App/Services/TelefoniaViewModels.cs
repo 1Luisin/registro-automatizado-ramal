@@ -168,7 +168,11 @@ public sealed record PostCallContext(
 public sealed record PostCallFormOptions(
     IReadOnlyList<string> Registrations,
     IReadOnlyList<string> Sectors,
-    IReadOnlyList<string> Services);
+    IReadOnlyList<string> Services,
+    string? CatalogNotice = null)
+{
+    public bool HasCatalogNotice => !string.IsNullOrWhiteSpace(CatalogNotice);
+}
 
 public sealed record PostCallRecordInput(
     Guid CallId,

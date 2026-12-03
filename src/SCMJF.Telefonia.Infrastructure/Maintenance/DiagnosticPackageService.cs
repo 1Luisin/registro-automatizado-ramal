@@ -90,6 +90,10 @@ file static class SettingsDiagnosticExtensions
         value.LogRetentionDays,
         value.AutomaticDailyBackup,
         value.BackupRetentionDays,
-        value.DurationFormat
+        value.DurationFormat,
+        value.OracleCatalogEnabled,
+        OracleEndpointConfigured = !string.IsNullOrWhiteSpace(value.OracleDataSource),
+        OracleUserConfigured = !string.IsNullOrWhiteSpace(value.OracleUserId),
+        value.OraclePasswordConfigured
     };
 }
