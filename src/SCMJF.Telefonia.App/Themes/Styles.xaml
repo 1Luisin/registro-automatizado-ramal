@@ -116,23 +116,18 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
                     Padding="{TemplateBinding Padding}">
-              <Grid>
-                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                  RecognizesAccessKey="True"
-                                  TextElement.Foreground="{TemplateBinding Foreground}" />
-                <Border x:Name="InteractionOverlay" CornerRadius="6" Background="Transparent"
-                        IsHitTestVisible="False" />
-              </Grid>
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                RecognizesAccessKey="True"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
             </Border>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource AccentForegroundBrush}" />
-              <Setter TargetName="InteractionOverlay" Property="Background" Value="{DynamicResource InteractionOverlayBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="InteractionOverlay" Property="Background" Value="{DynamicResource PressedOverlayBrush}" />
+              <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.82" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />

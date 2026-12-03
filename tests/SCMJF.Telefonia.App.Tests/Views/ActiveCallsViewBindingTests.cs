@@ -265,6 +265,7 @@ public sealed class ActiveCallsViewBindingTests
         button.ApplyTemplate();
         var focusRing = Assert.IsType<Border>(button.Template.FindName("FocusRing", button));
         Assert.Equal(new Thickness(1), focusRing.BorderThickness);
+        Assert.Null(button.Template.FindName("InteractionOverlay", button));
 
         var navigationFocus = Assert.IsType<Style>(
             application.FindResource("NavigationKeyboardFocusStyle"));
