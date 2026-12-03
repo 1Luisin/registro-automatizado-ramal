@@ -285,6 +285,7 @@ public sealed class ActiveCallsViewBindingTests
         button.ApplyTemplate();
 
         Assert.Null(button.Template.FindName("SelectionRail", button));
+        Assert.Null(button.Template.FindName("PressedOverlay", button));
     }
 
     private static void AssertPopupCompactLayout()

@@ -1283,24 +1283,16 @@
             <Border x:Name="NavSurface" CornerRadius="8"
                     Background="{TemplateBinding Background}"
                     Padding="{TemplateBinding Padding}">
-              <Grid>
-                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                  RecognizesAccessKey="True"
-                                  TextElement.Foreground="{TemplateBinding Foreground}" />
-                <Border x:Name="PressedOverlay" CornerRadius="7"
-                        Background="Transparent" IsHitTestVisible="False" />
-              </Grid>
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                RecognizesAccessKey="True"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
             </Border>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="NavSurface" Property="Background"
                       Value="{DynamicResource SidebarHoverBrush}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="PressedOverlay" Property="Background"
-                      Value="{DynamicResource PressedOverlayBrush}" />
             </Trigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
               <Setter TargetName="NavSurface" Property="Background"
