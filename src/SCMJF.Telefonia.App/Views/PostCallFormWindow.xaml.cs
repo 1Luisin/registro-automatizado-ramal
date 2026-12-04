@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace SCMJF.Telefonia.App.Views;
@@ -25,6 +26,22 @@ public partial class PostCallFormWindow : Window
             !NumericDotsPattern.IsMatch(text))
         {
             e.CancelCommand();
+        }
+    }
+
+    private void OnCatalogComboBoxPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (sender is ComboBox comboBox)
+        {
+            comboBox.IsDropDownOpen = true;
+        }
+    }
+
+    private void OnCatalogComboBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is ComboBox comboBox && e.Key is Key.Back or Key.Delete)
+        {
+            comboBox.IsDropDownOpen = true;
         }
     }
 }

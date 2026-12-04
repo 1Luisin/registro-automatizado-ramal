@@ -78,7 +78,50 @@ public sealed class PostCallFormViewModelTests
         Assert.Empty(viewModel.IpOrCode);
     }
 
-    private static PostCallFormViewModel CreateViewModel(ITelefoniaFacade facade, Action close) => new(
+    [Fact]
+    public void CatalogSelectionIsCopiedToVisibleFormFields()
+    {
+        var viewModel = CreateViewModel(
+            new FakeTelefoniaFacade(),
+            () => { },
+            new PostCallFormOptions(
+                ["M046328 - DAVID CORREIA GOMES"],
+                ["12 - TECNOLOGIA DA INFORMACAO"],
+                ["479 - TI - ATENDIMENTO TELEFONICO"]));
+
+        viewModel.SelectedRegistration = "M046328 - DAVID CORREIA GOMES";
+        viewModel.SelectedSector = "12 - TECNOLOGIA DA INFORMACAO";
+        viewModel.SelectedService = "479 - TI - ATENDIMENTO TELEFONICO";
+
+        Assert.Equal(viewModel.SelectedRegistration, viewModel.Registration);
+        Assert.Equal(viewModel.SelectedSector, viewModel.Sector);
+        Assert.Equal(viewModel.SelectedService, viewModel.Service);
+    }
+
+    [Fact]
+    public void LargeRegistrationCatalogFiltersAllValuesWithoutRenderingEveryItem()
+    {
+        var registrations = Enumerable.Range(1, 5000)
+            .Select(value => $"M{value:D6} - PESSOA {value:D4}")
+            .ToList();
+        var viewModel = CreateViewModel(
+            new FakeTelefoniaFacade(),
+            () => { },
+            new PostCallFormOptions(registrations, [], []));
+
+        Assert.Equal(5000, viewModel.Options.Registrations.Count);
+        Assert.Equal(80, viewModel.RegistrationSuggestions.Count);
+
+        viewModel.Registration = "PESSOA 4321";
+
+        Assert.Equal(["M004321 - PESSOA 4321"], viewModel.RegistrationSuggestions);
+        Assert.Equal(5000, viewModel.Options.Registrations.Count);
+    }
+
+    private static PostCallFormViewModel CreateViewModel(
+        ITelefoniaFacade facade,
+        Action close,
+        PostCallFormOptions? options = null) => new(
         new PostCallContext(
             Guid.NewGuid(),
             "Arthur",
@@ -88,7 +131,7 @@ public sealed class PostCallFormViewModelTests
             "Recebida",
             new DateTime(2026, 12, 3, 10, 0, 0),
             new DateTime(2026, 12, 3, 10, 5, 0)),
-        new PostCallFormOptions([], [], []),
+        options ?? new PostCallFormOptions([], [], []),
         facade,
         close);
 }

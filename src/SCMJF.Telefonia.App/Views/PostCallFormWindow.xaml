@@ -104,14 +104,20 @@
           </Grid.ColumnDefinitions>
           <StackPanel>
             <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Matrícula de quem ligou *" />
-            <ComboBox IsEditable="True" IsTextSearchEnabled="True" MaxDropDownHeight="220"
-                      ItemsSource="{Binding Options.Registrations}"
+            <ComboBox IsEditable="True" IsTextSearchEnabled="False" StaysOpenOnEdit="True"
+                      MaxDropDownHeight="220" PreviewTextInput="OnCatalogComboBoxPreviewTextInput"
+                      PreviewKeyDown="OnCatalogComboBoxPreviewKeyDown"
+                      ItemsSource="{Binding RegistrationSuggestions}"
+                      SelectedItem="{Binding SelectedRegistration, Mode=TwoWay}"
                       Text="{Binding Registration, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
           <StackPanel Grid.Column="2">
             <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Setor de quem ligou *" />
-            <ComboBox IsEditable="True" IsTextSearchEnabled="True" MaxDropDownHeight="220"
-                      ItemsSource="{Binding Options.Sectors}"
+            <ComboBox IsEditable="True" IsTextSearchEnabled="False" StaysOpenOnEdit="True"
+                      MaxDropDownHeight="220" PreviewTextInput="OnCatalogComboBoxPreviewTextInput"
+                      PreviewKeyDown="OnCatalogComboBoxPreviewKeyDown"
+                      ItemsSource="{Binding SectorSuggestions}"
+                      SelectedItem="{Binding SelectedSector, Mode=TwoWay}"
                       Text="{Binding Sector, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
         </Grid>
@@ -141,8 +147,11 @@
                  Text="{Binding Report, UpdateSourceTrigger=PropertyChanged}" />
 
         <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Serviço *" />
-        <ComboBox IsEditable="True" IsTextSearchEnabled="True" MaxDropDownHeight="220"
-                  ItemsSource="{Binding Options.Services}" Margin="0,0,0,14"
+        <ComboBox IsEditable="True" IsTextSearchEnabled="False" StaysOpenOnEdit="True"
+                  MaxDropDownHeight="220" PreviewTextInput="OnCatalogComboBoxPreviewTextInput"
+                  PreviewKeyDown="OnCatalogComboBoxPreviewKeyDown"
+                  ItemsSource="{Binding ServiceSuggestions}"
+                  SelectedItem="{Binding SelectedService, Mode=TwoWay}" Margin="0,0,0,14"
                   Text="{Binding Service, UpdateSourceTrigger=PropertyChanged}" />
 
         <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Serviço realizado *" />
