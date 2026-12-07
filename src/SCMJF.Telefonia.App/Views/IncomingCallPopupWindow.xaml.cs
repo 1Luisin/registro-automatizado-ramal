@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using SCMJF.Telefonia.App.ViewModels;
@@ -11,21 +13,61 @@ namespace SCMJF.Telefonia.App.Views;
 public partial class IncomingCallPopupWindow : Window
 {
     private const double WorkAreaMargin = 18;
+    private static readonly TimeSpan VisibilityRefreshInterval = TimeSpan.FromMilliseconds(400);
+    private readonly DispatcherTimer _visibilityTimer;
     private IncomingCallPopupViewModel? _viewModel;
+    private IVirtualDesktopManager? _virtualDesktopManager;
+    private IntPtr _windowHandle;
     private bool _isLoaded;
     private bool _userMoved;
 
     public IncomingCallPopupWindow()
     {
         InitializeComponent();
+        _visibilityTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = VisibilityRefreshInterval
+        };
+        _visibilityTimer.Tick += OnVisibilityTimerTick;
+        SourceInitialized += OnSourceInitialized;
+        Activated += OnActivated;
         DataContextChanged += OnDataContextChanged;
         Closed += OnClosed;
+    }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        _windowHandle = new WindowInteropHelper(this).Handle;
+        try
+        {
+            _virtualDesktopManager = (IVirtualDesktopManager)new VirtualDesktopManagerCom();
+        }
+        catch (COMException)
+        {
+            _virtualDesktopManager = null;
+        }
+        catch (InvalidCastException)
+        {
+            _virtualDesktopManager = null;
+        }
+
+        KeepAboveOtherWindows();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _isLoaded = true;
         PositionAtBottomRight();
+        KeepAboveOtherWindows();
+        _visibilityTimer.Start();
+    }
+
+    private void OnActivated(object? sender, EventArgs e) => KeepAboveOtherWindows();
+
+    private void OnVisibilityTimerTick(object? sender, EventArgs e)
+    {
+        FollowCurrentVirtualDesktop();
+        KeepAboveOtherWindows();
     }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
@@ -93,13 +135,100 @@ public partial class IncomingCallPopupWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _visibilityTimer.Stop();
+        _visibilityTimer.Tick -= OnVisibilityTimerTick;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
+        SourceInitialized -= OnSourceInitialized;
+        Activated -= OnActivated;
         DataContextChanged -= OnDataContextChanged;
         Closed -= OnClosed;
+        ReleaseVirtualDesktopManager();
+    }
+
+    private void FollowCurrentVirtualDesktop()
+    {
+        if (_windowHandle == IntPtr.Zero || _virtualDesktopManager is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var currentResult = _virtualDesktopManager.IsWindowOnCurrentVirtualDesktop(
+                _windowHandle,
+                out var isOnCurrentDesktop);
+            if (currentResult < 0 || isOnCurrentDesktop)
+            {
+                return;
+            }
+
+            var foregroundWindow = PopupWindowNativeMethods.GetForegroundWindow();
+            if (foregroundWindow == IntPtr.Zero || foregroundWindow == _windowHandle)
+            {
+                return;
+            }
+
+            var desktopResult = _virtualDesktopManager.GetWindowDesktopId(
+                foregroundWindow,
+                out var currentDesktopId);
+            if (desktopResult < 0 || currentDesktopId == Guid.Empty)
+            {
+                return;
+            }
+
+            var moveResult = _virtualDesktopManager.MoveWindowToDesktop(_windowHandle, ref currentDesktopId);
+            if (moveResult >= 0)
+            {
+                KeepAboveOtherWindows();
+            }
+        }
+        catch (COMException)
+        {
+            ReleaseVirtualDesktopManager();
+        }
+        catch (InvalidComObjectException)
+        {
+            ReleaseVirtualDesktopManager();
+        }
+    }
+
+    private void ReleaseVirtualDesktopManager()
+    {
+        if (_virtualDesktopManager is not null && Marshal.IsComObject(_virtualDesktopManager))
+        {
+            try
+            {
+                _ = Marshal.FinalReleaseComObject(_virtualDesktopManager);
+            }
+            catch (InvalidComObjectException)
+            {
+            }
+        }
+        _virtualDesktopManager = null;
+    }
+
+    private void KeepAboveOtherWindows()
+    {
+        if (_windowHandle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        _ = PopupWindowNativeMethods.SetWindowPos(
+            _windowHandle,
+            PopupWindowNativeMethods.TopmostWindow,
+            0,
+            0,
+            0,
+            0,
+            PopupWindowNativeMethods.NoMove |
+            PopupWindowNativeMethods.NoSize |
+            PopupWindowNativeMethods.NoActivate |
+            PopupWindowNativeMethods.NoOwnerZOrder);
     }
 
     private void PositionAtBottomRight()
@@ -121,4 +250,48 @@ public partial class IncomingCallPopupWindow : Window
 
         return null;
     }
+}
+
+[ComImport]
+[Guid("A5CD92FF-29BE-454C-8D04-D82879FB3F1B")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IVirtualDesktopManager
+{
+    [PreserveSig]
+    int IsWindowOnCurrentVirtualDesktop(
+        IntPtr topLevelWindow,
+        [MarshalAs(UnmanagedType.Bool)] out bool onCurrentDesktop);
+
+    [PreserveSig]
+    int GetWindowDesktopId(IntPtr topLevelWindow, out Guid desktopId);
+
+    [PreserveSig]
+    int MoveWindowToDesktop(IntPtr topLevelWindow, ref Guid desktopId);
+}
+
+[ComImport]
+[Guid("AA509086-5CA9-4C25-8F95-589D3C07B48A")]
+internal class VirtualDesktopManagerCom;
+
+internal static class PopupWindowNativeMethods
+{
+    internal static readonly IntPtr TopmostWindow = new(-1);
+    internal const uint NoSize = 0x0001;
+    internal const uint NoMove = 0x0002;
+    internal const uint NoActivate = 0x0010;
+    internal const uint NoOwnerZOrder = 0x0200;
+
+    [DllImport("user32.dll")]
+    internal static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool SetWindowPos(
+        IntPtr windowHandle,
+        IntPtr insertAfter,
+        int x,
+        int y,
+        int width,
+        int height,
+        uint flags);
 }

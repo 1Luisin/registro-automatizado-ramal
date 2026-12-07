@@ -332,6 +332,8 @@ public sealed class ActiveCallsViewBindingTests
                 System.Windows.Threading.DispatcherPriority.Loaded);
             window.UpdateLayout();
 
+            Assert.True(window.Topmost);
+            Assert.False(window.ShowInTaskbar);
             Assert.True(viewModel.IsCompact);
             Assert.Equal(360, window.Width);
             Assert.Equal(Visibility.Visible, Assert.IsType<Grid>(window.FindName("CompactLayout")).Visibility);
