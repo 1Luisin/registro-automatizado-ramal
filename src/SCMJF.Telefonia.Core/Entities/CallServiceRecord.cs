@@ -14,6 +14,7 @@ public sealed class CallServiceRecord
     public string OracleSyncStatus { get; set; } = OracleServiceOrderSyncStatuses.NotRequested;
     public string? OracleIntegrationKey { get; set; }
     public long? OracleServiceOrderId { get; set; }
+    public long? OracleServiceItemId { get; set; }
     public string? OracleOperatorUser { get; set; }
     public string? OracleSyncError { get; set; }
     public int OracleSyncAttemptCount { get; set; }

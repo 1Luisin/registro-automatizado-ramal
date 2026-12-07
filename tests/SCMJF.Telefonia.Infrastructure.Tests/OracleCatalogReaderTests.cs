@@ -9,7 +9,8 @@ public sealed class OracleCatalogReaderTests
     {
         AssertReadOnlySelect(OracleCatalogReader.RegistrationsSql, "dbasgu.usuarios");
         AssertReadOnlySelect(OracleCatalogReader.SectorsSql, "dbamv.setor");
-        AssertReadOnlySelect(OracleCatalogReader.ServicesSql, "dbamv.tipo_os");
+        AssertReadOnlySelect(OracleCatalogReader.ServicesSql, "dbamv.manu_serv");
+        Assert.Contains("dbamv.ofi_serv", OracleCatalogReader.ServicesSql, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -21,10 +22,11 @@ public sealed class OracleCatalogReaderTests
     }
 
     [Fact]
-    public void ServiceQueryReturnsOnlyTiServiceTypes()
+    public void ServiceQueryReturnsOnlyTiServicesForConfiguredOffice()
     {
+        Assert.Contains(":office_code", OracleCatalogReader.ServicesSql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(
-            "upper(trim(ds_tipo_os)) like 'TI -%'",
+            "upper(trim(servico.nm_servico)) like 'TI -%'",
             OracleCatalogReader.ServicesSql,
             StringComparison.OrdinalIgnoreCase);
     }

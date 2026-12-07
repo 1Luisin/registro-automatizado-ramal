@@ -108,7 +108,8 @@ public sealed class OracleServiceOrderSynchronizer(
         {
             return new OracleServiceOrderSyncResult(
                 OracleServiceOrderSyncStatuses.Synchronized,
-                record.OracleServiceOrderId);
+                record.OracleServiceOrderId,
+                ServiceItemId: record.OracleServiceItemId);
         }
 
         var call = await db.Calls.AsNoTracking().SingleOrDefaultAsync(
@@ -145,7 +146,7 @@ public sealed class OracleServiceOrderSynchronizer(
 
         try
         {
-            var request = CreateRequest(record, call, device.Name, settingsStore.Current.OracleDefaultOfficeId);
+            var request = CreateRequest(record, call, settingsStore.Current.OracleDefaultOfficeId);
             var result = await writer.WriteAsync(
                 settingsStore.Current.OracleDataSource,
                 settingsStore.Current.OracleUserId,
@@ -153,17 +154,20 @@ public sealed class OracleServiceOrderSynchronizer(
                 request,
                 cancellationToken).ConfigureAwait(false);
             record.OracleServiceOrderId = result.ServiceOrderId;
+            record.OracleServiceItemId = result.ServiceItemId;
             record.OracleSyncStatus = OracleServiceOrderSyncStatuses.Synchronized;
             record.OracleSyncedAtUtc = timeProvider.GetUtcNow();
             record.OracleSyncError = null;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             logger.LogInformation(
-                "Atendimento local {RecordId} sincronizado com a OS Oracle {ServiceOrderId}",
+                "Atendimento local {RecordId} sincronizado com a OS Oracle {ServiceOrderId} e o item {ServiceItemId}",
                 record.Id,
-                result.ServiceOrderId);
+                result.ServiceOrderId,
+                result.ServiceItemId);
             return new OracleServiceOrderSyncResult(
                 OracleServiceOrderSyncStatuses.Synchronized,
-                result.ServiceOrderId);
+                result.ServiceOrderId,
+                ServiceItemId: result.ServiceItemId);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -217,7 +221,6 @@ public sealed class OracleServiceOrderSynchronizer(
     private static OracleServiceOrderRequest CreateRequest(
         CallServiceRecord record,
         Call call,
-        string deviceName,
         int officeCode)
     {
         var registrationCode = ParseTextCode(record.Registration, "matrícula");
@@ -226,11 +229,7 @@ public sealed class OracleServiceOrderSynchronizer(
         var operatorCode = string.IsNullOrWhiteSpace(record.OracleOperatorUser)
             ? NormalizeOperator(Environment.UserName)
             : NormalizeOperator(record.OracleOperatorUser);
-        var integrationKey = string.IsNullOrWhiteSpace(record.OracleIntegrationKey)
-            ? $"SCMJF:{record.CallId:N}"
-            : record.OracleIntegrationKey;
         return new OracleServiceOrderRequest(
-            integrationKey,
             registrationCode,
             sectorCode,
             serviceCode,
@@ -238,11 +237,8 @@ public sealed class OracleServiceOrderSynchronizer(
             operatorCode,
             record.Report,
             record.AttendanceType,
-            record.IpOrCode,
             record.PerformedService,
             call.RemoteExtension ?? string.Empty,
-            deviceName,
-            call.Direction == CallDirection.Incoming ? "Recebida" : "Efetuada",
             ToBusinessDateTime(call.StartedAtUtc ?? record.CreatedAtUtc),
             ToBusinessDateTime(call.TerminatedAtUtc ?? record.UpdatedAtUtc));
     }

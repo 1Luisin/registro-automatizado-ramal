@@ -17,18 +17,18 @@ public sealed class OracleServiceOrderSynchronizerTests
         var factory = await TestDatabase.CreateAsync(temporary.Paths);
         var recordId = await SeedRecordAsync(factory);
         var writer = new StubOracleServiceOrderWriter(
-            new OracleServiceOrderWriteResult(987654, AlreadyExisted: false));
+            new OracleServiceOrderWriteResult(987654, 863980, AlreadyExisted: false));
         var synchronizer = CreateSynchronizer(factory, writer);
 
         var result = await synchronizer.SynchronizeAsync(recordId);
 
         Assert.Equal(OracleServiceOrderSyncStatuses.Synchronized, result.Status);
         Assert.Equal(987654, result.ServiceOrderId);
+        Assert.Equal(863980, result.ServiceItemId);
         Assert.NotNull(writer.Request);
-        Assert.Equal("SCMJF:test-call", writer.Request.IntegrationKey);
         Assert.Equal("M046328", writer.Request.RegistrationCode);
         Assert.Equal(12, writer.Request.SectorCode);
-        Assert.Equal(479, writer.Request.ServiceTypeCode);
+        Assert.Equal(779, writer.Request.ServiceCode);
         Assert.Equal(29, writer.Request.OfficeCode);
         Assert.Equal("F19033", writer.Request.OperatorUserCode);
 
@@ -36,6 +36,7 @@ public sealed class OracleServiceOrderSynchronizerTests
         var stored = await db.CallServiceRecords.SingleAsync(value => value.Id == recordId);
         Assert.Equal(OracleServiceOrderSyncStatuses.Synchronized, stored.OracleSyncStatus);
         Assert.Equal(987654, stored.OracleServiceOrderId);
+        Assert.Equal(863980, stored.OracleServiceItemId);
         Assert.Equal(1, stored.OracleSyncAttemptCount);
         Assert.NotNull(stored.OracleSyncedAtUtc);
         Assert.Null(stored.OracleSyncError);
@@ -125,7 +126,7 @@ public sealed class OracleServiceOrderSynchronizerTests
             AttendanceType = "ANYDESK",
             IpOrCode = "123.456",
             Report = "Usuário sem acesso",
-            Service = "479 - TI - ATENDIMENTO TELEFONICO",
+            Service = "779 - TI - SOFTWARES E SISTEMAS",
             PerformedService = "Acesso restabelecido",
             OracleSyncStatus = OracleServiceOrderSyncStatuses.Pending,
             OracleIntegrationKey = "SCMJF:test-call",

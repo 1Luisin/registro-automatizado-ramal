@@ -144,16 +144,21 @@ O formulário de pós-atendimento pode carregar opções do MV sem gravar no Ora
 
 - matrículas ativas de `DBASGU.USUARIOS`, exibidas como `matrícula - nome completo`;
 - setores ativos de `DBAMV.SETOR`;
-- tipos de serviço de `DBAMV.TIPO_OS`.
+- serviços de TI de `DBAMV.MANU_SERV`, limitados aos serviços vinculados à oficina configurada em `DBAMV.OFI_SERV`.
 
 Em **Configurações → Catálogos Oracle (somente leitura)**, confirme o servidor,
-informe um usuário com permissão de `SELECT` nessas três tabelas e digite a senha.
+informe um usuário com permissão de `SELECT` nesses objetos e digite a senha.
 Use **Testar leitura dos catálogos** antes de habilitar a opção. A senha é protegida
 por DPAPI para o usuário atual do Windows e não é salva no JSON de configurações.
 
 As consultas são constantes, a sessão é aberta como transação somente leitura e o
 aplicativo não expõe comandos SQL livres. Se o Oracle estiver indisponível, o
 formulário continua usando os valores já conhecidos no banco local.
+
+Quando a gravação direta estiver habilitada, o atendimento concluído gera, na mesma
+transação Oracle, uma OS em `DBAMV.SOLICITACAO_OS` e o respectivo serviço em
+`DBAMV.ITSOLICITACAO_OS`. Consulte o contrato completo em
+[docs/INTEGRACAO_ORACLE_SOLICITACAO_OS.md](docs/INTEGRACAO_ORACLE_SOLICITACAO_OS.md).
 
 ## Configurar o firewall
 

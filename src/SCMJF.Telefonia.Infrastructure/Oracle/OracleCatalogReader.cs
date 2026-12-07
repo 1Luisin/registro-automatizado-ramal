@@ -24,12 +24,15 @@ public sealed class OracleCatalogReader : IOracleCatalogReader
         """;
 
     internal const string ServicesSql = """
-        select trim(to_char(cd_tipo_os)), trim(ds_tipo_os)
-          from dbamv.tipo_os
-         where cd_tipo_os is not null
-           and ds_tipo_os is not null
-           and upper(trim(ds_tipo_os)) like 'TI -%'
-         order by ds_tipo_os, cd_tipo_os
+        select distinct trim(to_char(servico.cd_servico)), trim(servico.nm_servico)
+          from dbamv.manu_serv servico
+          join dbamv.ofi_serv oficina_servico
+            on oficina_servico.cd_servico = servico.cd_servico
+         where oficina_servico.cd_oficina = :office_code
+           and servico.cd_servico is not null
+           and servico.nm_servico is not null
+           and upper(trim(servico.nm_servico)) like 'TI -%'
+         order by trim(servico.nm_servico), trim(to_char(servico.cd_servico))
         """;
 
     private const int CommandTimeoutSeconds = 8;
@@ -38,11 +41,13 @@ public sealed class OracleCatalogReader : IOracleCatalogReader
         string dataSource,
         string userId,
         string password,
+        int officeCode,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataSource);
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(officeCode);
 
         var builder = new OracleConnectionStringBuilder
         {
@@ -69,7 +74,7 @@ public sealed class OracleCatalogReader : IOracleCatalogReader
                 .ConfigureAwait(false);
             var sectors = await ReadOptionsAsync(connection, SectorsSql, cancellationToken)
                 .ConfigureAwait(false);
-            var services = await ReadOptionsAsync(connection, ServicesSql, cancellationToken)
+            var services = await ReadServicesAsync(connection, officeCode, cancellationToken)
                 .ConfigureAwait(false);
 
             return new OracleCatalogSnapshot(registrations, sectors, services);
@@ -88,6 +93,19 @@ public sealed class OracleCatalogReader : IOracleCatalogReader
         }
     }
 
+    private static async Task<IReadOnlyList<string>> ReadServicesAsync(
+        OracleConnection connection,
+        int officeCode,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.BindByName = true;
+        command.CommandText = ServicesSql;
+        command.CommandTimeout = CommandTimeoutSeconds;
+        command.Parameters.Add("office_code", OracleDbType.Int32).Value = officeCode;
+        return await ReadOptionsAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
     private static async Task<IReadOnlyList<string>> ReadOptionsAsync(
         OracleConnection connection,
         string sql,
@@ -97,6 +115,14 @@ public sealed class OracleCatalogReader : IOracleCatalogReader
         command.BindByName = true;
         command.CommandText = sql;
         command.CommandTimeout = CommandTimeoutSeconds;
+
+        return await ReadOptionsAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<IReadOnlyList<string>> ReadOptionsAsync(
+        OracleCommand command,
+        CancellationToken cancellationToken)
+    {
 
         var values = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

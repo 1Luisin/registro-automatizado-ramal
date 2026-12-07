@@ -155,7 +155,7 @@
                   Text="{Binding Service, UpdateSourceTrigger=PropertyChanged}" />
 
         <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Serviço realizado *" />
-        <TextBox MinHeight="100" MaxLength="6000" AcceptsReturn="True" TextWrapping="Wrap"
+        <TextBox MinHeight="100" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto"
                  Text="{Binding PerformedService, UpdateSourceTrigger=PropertyChanged}" />
 

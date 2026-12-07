@@ -10,5 +10,6 @@ public interface IOracleServiceOrderSynchronizer
 public sealed record OracleServiceOrderSyncResult(
     string Status,
     long? ServiceOrderId = null,
-    string? Message = null);
+    string? Message = null,
+    long? ServiceItemId = null);
 

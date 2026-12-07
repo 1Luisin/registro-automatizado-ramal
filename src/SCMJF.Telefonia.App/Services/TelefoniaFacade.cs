@@ -588,11 +588,12 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
                 _settings.Current.OracleDataSource,
                 _settings.Current.OracleUserId,
                 password,
+                _settings.Current.OracleDefaultOfficeId,
                 cancellationToken);
             return new PostCallFormOptions(
                 MergeCatalog(oracle.Registrations, localRegistrations),
                 MergeCatalog(oracle.Sectors, localSectors),
-                FilterTiServices(MergeCatalog(oracle.Services, localTiServices)));
+                FilterTiServices(oracle.Services));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -648,7 +649,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         var attendanceType = RequireValue(input.AttendanceType, "Tipo de atendimento", 80);
         var report = RequireValue(input.Report, "Relato", 4000);
         var service = RequireValue(input.Service, "Serviço", 240);
-        var performedService = RequireValue(input.PerformedService, "Serviço realizado", 3000);
+        var performedService = RequireValue(input.PerformedService, "Serviço realizado", 2000);
         if (!AttendanceTypeOptions.All.Contains(attendanceType, StringComparer.Ordinal))
         {
             throw new InvalidOperationException("Selecione um tipo de atendimento válido.");

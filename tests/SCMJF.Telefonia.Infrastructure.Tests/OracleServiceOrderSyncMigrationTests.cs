@@ -31,6 +31,7 @@ public sealed class OracleServiceOrderSyncMigrationTests
         Assert.Equal(0, record.OracleSyncAttemptCount);
         Assert.Null(record.OracleIntegrationKey);
         Assert.Null(record.OracleServiceOrderId);
+        Assert.Null(record.OracleServiceItemId);
     }
 
     private static async Task SeedLegacyRecordAsync(
@@ -74,7 +75,7 @@ public sealed class OracleServiceOrderSyncMigrationTests
                 'cccccccc-cccc-cccc-cccc-cccccccccccc',
                 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'M046328 - DAVID CORREIA GOMES',
                 '12 - TECNOLOGIA', 'Somente atendimento por voz.', NULL, 'Relato legado',
-                '479 - TI - ATENDIMENTO TELEFONICO', 'Serviço legado',
+                '779 - TI - SOFTWARES E SISTEMAS', 'Serviço legado',
                 638899200000000000, 638899200000000000);
             """,
             cancellationToken);

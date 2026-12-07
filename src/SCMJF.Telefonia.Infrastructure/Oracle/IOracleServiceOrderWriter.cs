@@ -11,23 +11,22 @@ public interface IOracleServiceOrderWriter
 }
 
 public sealed record OracleServiceOrderRequest(
-    string IntegrationKey,
     string RegistrationCode,
     int SectorCode,
-    int ServiceTypeCode,
+    int ServiceCode,
     int OfficeCode,
     string OperatorUserCode,
     string Report,
     string AttendanceType,
-    string? IpOrCode,
     string PerformedService,
     string RemoteExtension,
-    string DeviceName,
-    string Direction,
     DateTime RequestedLocal,
     DateTime CompletedLocal);
 
-public sealed record OracleServiceOrderWriteResult(long ServiceOrderId, bool AlreadyExisted);
+public sealed record OracleServiceOrderWriteResult(
+    long ServiceOrderId,
+    long ServiceItemId,
+    bool AlreadyExisted);
 
 public sealed class OracleServiceOrderValidationException(string message) : InvalidOperationException(message);
 

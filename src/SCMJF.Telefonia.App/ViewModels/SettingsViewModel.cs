@@ -175,7 +175,8 @@ public partial class SettingsViewModel : OperationPageViewModel
         var catalog = await _oracleCatalogReader.ReadAsync(
             OracleDataSource.Trim(),
             OracleUserId.Trim(),
-            password);
+            password,
+            OracleDefaultOfficeId);
         StatusMessage =
             $"Oracle validado em modo somente leitura: {catalog.Registrations.Count} matrículas, " +
             $"{catalog.Sectors.Count} setores e {catalog.Services.Count} serviços.";

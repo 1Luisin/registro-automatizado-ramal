@@ -6,6 +6,7 @@ public interface IOracleCatalogReader
         string dataSource,
         string userId,
         string password,
+        int officeCode,
         CancellationToken cancellationToken = default);
 }
 

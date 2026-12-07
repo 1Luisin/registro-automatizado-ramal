@@ -87,11 +87,11 @@ public sealed class PostCallFormViewModelTests
             new PostCallFormOptions(
                 ["M046328 - DAVID CORREIA GOMES"],
                 ["12 - TECNOLOGIA DA INFORMACAO"],
-                ["479 - TI - ATENDIMENTO TELEFONICO"]));
+                ["779 - TI - SOFTWARES E SISTEMAS"]));
 
         viewModel.SelectedRegistration = "M046328 - DAVID CORREIA GOMES";
         viewModel.SelectedSector = "12 - TECNOLOGIA DA INFORMACAO";
-        viewModel.SelectedService = "479 - TI - ATENDIMENTO TELEFONICO";
+        viewModel.SelectedService = "779 - TI - SOFTWARES E SISTEMAS";
 
         Assert.Equal(viewModel.SelectedRegistration, viewModel.Registration);
         Assert.Equal(viewModel.SelectedSector, viewModel.Sector);

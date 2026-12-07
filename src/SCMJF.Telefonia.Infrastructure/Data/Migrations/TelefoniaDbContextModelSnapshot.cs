@@ -152,6 +152,9 @@ namespace SCMJF.Telefonia.Infrastructure.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("OracleServiceItemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("OracleServiceOrderId")
                         .HasColumnType("INTEGER");
 
@@ -175,7 +178,7 @@ namespace SCMJF.Telefonia.Infrastructure.Data.Migrations
 
                     b.Property<string>("PerformedService")
                         .IsRequired()
-                        .HasMaxLength(3000)
+                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Registration")

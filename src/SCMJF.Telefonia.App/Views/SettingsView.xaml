@@ -358,7 +358,7 @@
                 <TextBlock Style="{StaticResource SettingsCardTitleStyle}"
                            Text="Integração Oracle MV" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
-                           Text="Matrículas, setores e tipos de serviço do MV" />
+                           Text="Matrículas, setores e serviços de TI da oficina no MV" />
               </StackPanel>
               <CheckBox Grid.Column="2" VerticalAlignment="Center"
                         IsChecked="{Binding OracleCatalogEnabled}"
@@ -368,7 +368,7 @@
             <Border Padding="13" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="1">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap"
-                         Text="Os catálogos são carregados por leitura. Quando a gravação direta estiver ativa, atendimentos concluídos são enviados à DBAMV.SOLICITACAO_OS; falhas de rede ficam pendentes para nova tentativa automática." />
+                         Text="Os catálogos são carregados por leitura. Com a gravação direta ativa, cada atendimento gera uma OS e seu item de serviço na mesma transação; falhas de rede ficam pendentes para nova tentativa automática." />
             </Border>
 
             <Grid Margin="0,15,0,0">
