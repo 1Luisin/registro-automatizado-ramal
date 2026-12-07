@@ -22,7 +22,9 @@ public sealed class JsonSettingsStoreTests
             OracleCatalogEnabled = true,
             OracleDataSource = "bd01:1521/prd",
             OracleUserId = "DBAMV",
-            OraclePasswordConfigured = true
+            OraclePasswordConfigured = true,
+            OracleServiceOrderWriteEnabled = true,
+            OracleDefaultOfficeId = 29
         };
 
         using (var writer = new JsonSettingsStore(temporary.Paths))
@@ -48,6 +50,8 @@ public sealed class JsonSettingsStoreTests
         Assert.Equal("bd01:1521/prd", loaded.OracleDataSource);
         Assert.Equal("DBAMV", loaded.OracleUserId);
         Assert.True(loaded.OraclePasswordConfigured);
+        Assert.True(loaded.OracleServiceOrderWriteEnabled);
+        Assert.Equal(29, loaded.OracleDefaultOfficeId);
         Assert.False(File.Exists(temporary.Paths.SettingsPath + ".tmp"));
 
         var json = await File.ReadAllTextAsync(temporary.Paths.SettingsPath);

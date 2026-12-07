@@ -38,6 +38,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TelefoniaFacade> _logger;
     private readonly IOracleCatalogReader _oracleCatalogReader;
+    private readonly IOracleServiceOrderSynchronizer _oracleServiceOrderSynchronizer;
     private readonly CallOccurrenceEventSelector _occurrenceEventSelector = new();
     private readonly Channel<CallNotification> _notificationChannel = Channel.CreateUnbounded<CallNotification>(
         new UnboundedChannelOptions
@@ -65,6 +66,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         ITelephonyListenerControl listenerControl,
         ListenerConfigurationCoordinator listenerConfiguration,
         IOracleCatalogReader oracleCatalogReader,
+        IOracleServiceOrderSynchronizer oracleServiceOrderSynchronizer,
         TimeProvider timeProvider,
         ILogger<TelefoniaFacade> logger)
     {
@@ -81,6 +83,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         _listenerControl = listenerControl;
         _listenerConfiguration = listenerConfiguration;
         _oracleCatalogReader = oracleCatalogReader;
+        _oracleServiceOrderSynchronizer = oracleServiceOrderSynchronizer;
         _timeProvider = timeProvider;
         _logger = logger;
         notifications.NotificationPublished += OnNotificationPublished;
@@ -626,7 +629,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         var attendanceType = RequireValue(input.AttendanceType, "Tipo de atendimento", 80);
         var report = RequireValue(input.Report, "Relato", 4000);
         var service = RequireValue(input.Service, "Serviço", 240);
-        var performedService = RequireValue(input.PerformedService, "Serviço realizado", 6000);
+        var performedService = RequireValue(input.PerformedService, "Serviço realizado", 3000);
         if (!AttendanceTypeOptions.All.Contains(attendanceType, StringComparer.Ordinal))
         {
             throw new InvalidOperationException("Selecione um tipo de atendimento válido.");
@@ -674,8 +677,25 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         record.Report = report;
         record.Service = service;
         record.PerformedService = performedService;
+        var synchronizeWithOracle = _settings.Current.OracleServiceOrderWriteEnabled;
+        record.OracleSyncStatus = synchronizeWithOracle
+            ? OracleServiceOrderSyncStatuses.Pending
+            : OracleServiceOrderSyncStatuses.NotRequested;
+        record.OracleIntegrationKey ??= $"SCMJF:{input.CallId:N}";
+        record.OracleOperatorUser = Environment.UserName.Trim().ToUpperInvariant();
+        record.OracleSyncError = null;
         record.UpdatedAtUtc = now;
         await db.SaveChangesAsync(cancellationToken);
+
+        if (synchronizeWithOracle)
+        {
+            var result = await _oracleServiceOrderSynchronizer.SynchronizeAsync(record.Id, cancellationToken);
+            if (result.Status == OracleServiceOrderSyncStatuses.Rejected)
+            {
+                throw new InvalidOperationException(
+                    result.Message ?? "O Oracle rejeitou os dados do atendimento.");
+            }
+        }
     }
 
     private void OnNotificationPublished(object? sender, CallNotification notification)

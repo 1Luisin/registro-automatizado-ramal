@@ -23,6 +23,8 @@ public sealed class TelefoniaSettings
     public string OracleDataSource { get; set; } = "bd01:1521/prd";
     public string OracleUserId { get; set; } = "DBAMV";
     public bool OraclePasswordConfigured { get; set; }
+    public bool OracleServiceOrderWriteEnabled { get; set; }
+    public int OracleDefaultOfficeId { get; set; } = 29;
 
     public Uri GetPublicBaseUri()
         => new($"http://{ReceiverAddress}:{Port}/api/telefonia/evento", UriKind.Absolute);
@@ -74,6 +76,16 @@ public sealed class TelefoniaSettings
         if (OracleDataSource.Length > 256 || OracleUserId.Length > 128)
         {
             throw new InvalidOperationException("Servidor ou usuário do catálogo Oracle excede o tamanho permitido.");
+        }
+
+        if (OracleServiceOrderWriteEnabled && !OracleCatalogEnabled)
+        {
+            throw new InvalidOperationException("Ative os catálogos Oracle antes da gravação direta de OS.");
+        }
+
+        if (OracleServiceOrderWriteEnabled && OracleDefaultOfficeId is < 1 or > 999999)
+        {
+            throw new InvalidOperationException("A oficina padrão Oracle deve ficar entre 1 e 999999.");
         }
     }
 }

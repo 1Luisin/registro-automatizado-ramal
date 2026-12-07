@@ -143,11 +143,17 @@ public sealed class TelefoniaDbContext(DbContextOptions<TelefoniaDbContext> opti
         entity.Property(value => value.IpOrCode).HasMaxLength(120);
         entity.Property(value => value.Report).HasMaxLength(4000).IsRequired();
         entity.Property(value => value.Service).HasMaxLength(240).IsRequired();
-        entity.Property(value => value.PerformedService).HasMaxLength(6000).IsRequired();
+        entity.Property(value => value.PerformedService).HasMaxLength(3000).IsRequired();
+        entity.Property(value => value.OracleSyncStatus).HasMaxLength(32).IsRequired();
+        entity.Property(value => value.OracleIntegrationKey).HasMaxLength(50);
+        entity.Property(value => value.OracleOperatorUser).HasMaxLength(30);
+        entity.Property(value => value.OracleSyncError).HasMaxLength(1000);
         entity.HasIndex(value => value.CallId).IsUnique();
         entity.HasIndex(value => value.Registration);
         entity.HasIndex(value => value.Sector);
         entity.HasIndex(value => value.Service);
+        entity.HasIndex(value => value.OracleSyncStatus);
+        entity.HasIndex(value => value.OracleIntegrationKey);
         entity.HasOne<Call>()
             .WithOne()
             .HasForeignKey<CallServiceRecord>(value => value.CallId)

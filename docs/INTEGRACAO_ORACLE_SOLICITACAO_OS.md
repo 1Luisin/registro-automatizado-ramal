@@ -284,11 +284,19 @@ O acesso auditado usa o proprietário `DBAMV`, o que funciona, mas concede privi
 - `SELECT` e `INSERT` em `DBAMV.SOLICITACAO_OS`;
 - nenhuma permissão de `DELETE`, `ALTER` ou `DROP`.
 
-## Ajustes necessários antes da implementação
+## Implementação no aplicativo
 
-- adicionar a configuração de `CD_OFICINA` padrão, sugerida como `29` para TI;
-- reduzir/validar “Serviço realizado” para no máximo 3.000 caracteres;
-- validar a matrícula do operador Windows em `DBASGU.USUARIOS`;
-- usar objetos tipados para matrícula, setor e serviço, evitando depender da separação textual por `" - "`;
-- bloquear tipos de OS que exijam `CD_BEM` enquanto o formulário não coletar esse dado;
-- adicionar ao SQLite os campos de sincronização Oracle e a fila de retentativa.
+A gravação direta foi implementada com ativação explícita em **Configurações > Integração Oracle MV**. O fluxo:
+
+- grava primeiro o atendimento no SQLite local;
+- usa `DBAMV.SEQ_OS.NEXTVAL` e recupera o `CD_OS` pelo `RETURNING`;
+- valida matrícula, operador, setor e serviço ativos antes do `INSERT`;
+- bloqueia tipos de OS que exijam `CD_BEM` enquanto o formulário não coletar esse dado;
+- identifica cada atendimento por `CD_OS_INTEGRA = SCMJF:<CallId>` para impedir duplicação em retentativas;
+- mantém falhas temporárias como `Pending` e repete o envio em segundo plano;
+- marca rejeições de dados como `Rejected`, permitindo que o operador corrija e salve novamente;
+- registra localmente o `CD_OS`, número de tentativas, datas e erro sanitizado.
+
+O campo “Serviço realizado” foi limitado a 3.000 caracteres. A oficina padrão é configurável e inicia em `29`.
+
+Os seletores ainda preservam os rótulos `código - descrição` para exibição, mas o sincronizador extrai e valida os códigos antes de montar o comando Oracle parametrizado.

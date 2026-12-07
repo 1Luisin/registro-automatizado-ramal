@@ -29,6 +29,11 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IDatabaseMaintenanceService, SqliteMaintenanceService>();
         services.AddSingleton<IDiagnosticPackageService, DiagnosticPackageService>();
         services.AddSingleton<IOracleCatalogReader, OracleCatalogReader>();
+        services.AddSingleton<IOracleServiceOrderWriter, OracleServiceOrderWriter>();
+        services.AddSingleton<OracleServiceOrderSynchronizer>();
+        services.AddSingleton<IOracleServiceOrderSynchronizer>(provider =>
+            provider.GetRequiredService<OracleServiceOrderSynchronizer>());
+        services.AddHostedService(provider => provider.GetRequiredService<OracleServiceOrderSynchronizer>());
 
         var connectionString = $"Data Source={paths.DatabasePath};Cache=Shared;Foreign Keys=True;Pooling=True;Default Timeout=5";
         services.AddPooledDbContextFactory<TelefoniaDbContext>(options =>

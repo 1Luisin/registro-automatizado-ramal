@@ -356,7 +356,7 @@
               </Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource SettingsCardTitleStyle}"
-                           Text="Catálogos Oracle (somente leitura)" />
+                           Text="Integração Oracle MV" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
                            Text="Matrículas, setores e tipos de serviço do MV" />
               </StackPanel>
@@ -368,7 +368,7 @@
             <Border Padding="13" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="1">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap"
-                         Text="A integração executa apenas SELECT em DBASGU.USUARIOS, DBAMV.SETOR e DBAMV.TIPO_OS. Se o Oracle estiver indisponível, o formulário continua usando os dados locais já conhecidos." />
+                         Text="Os catálogos são carregados por leitura. Quando a gravação direta estiver ativa, atendimentos concluídos são enviados à DBAMV.SOLICITACAO_OS; falhas de rede ficam pendentes para nova tentativa automática." />
             </Border>
 
             <Grid Margin="0,15,0,0">
@@ -385,6 +385,26 @@
               <StackPanel Grid.Column="2">
                 <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Text="Usuário Oracle" />
                 <TextBox Text="{Binding OracleUserId, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center">
+                <CheckBox IsChecked="{Binding OracleServiceOrderWriteEnabled}"
+                          Content="_Enviar atendimentos diretamente para o Oracle" />
+                <TextBlock Style="{StaticResource MutedTextStyle}" Margin="25,4,0,0"
+                           Text="Usa SEQ_OS.NEXTVAL e mantém uma cópia local para recuperação." />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource SettingsFieldLabelStyle}"
+                           Text="Oficina padrão da OS" />
+                <TextBox Text="{Binding OracleDefaultOfficeId, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Para TI - Atendimento Telefônico, o histórico indica a oficina 29" />
               </StackPanel>
             </Grid>
 
@@ -440,7 +460,7 @@
                       Command="{Binding TestOracleCatalogCommand}" Margin="0,0,8,8">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE73E;" Margin="0,0,7,0" />
-                  <AccessText Text="_Testar leitura dos catálogos" />
+                  <AccessText Text="_Testar conexão e catálogos" />
                 </StackPanel>
               </Button>
               <Button Command="{Binding RemoveOraclePasswordCommand}" Margin="0,0,0,8">

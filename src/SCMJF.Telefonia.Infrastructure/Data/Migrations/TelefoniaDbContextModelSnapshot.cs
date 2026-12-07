@@ -144,9 +144,38 @@ namespace SCMJF.Telefonia.Infrastructure.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OracleIntegrationKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OracleOperatorUser")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("OracleServiceOrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OracleSyncAttemptCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("OracleSyncAttemptedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OracleSyncError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OracleSyncStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("OracleSyncedAtUtc")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("PerformedService")
                         .IsRequired()
-                        .HasMaxLength(6000)
+                        .HasMaxLength(3000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Registration")
@@ -176,6 +205,10 @@ namespace SCMJF.Telefonia.Infrastructure.Data.Migrations
 
                     b.HasIndex("CallId")
                         .IsUnique();
+
+                    b.HasIndex("OracleIntegrationKey");
+
+                    b.HasIndex("OracleSyncStatus");
 
                     b.HasIndex("Registration");
 

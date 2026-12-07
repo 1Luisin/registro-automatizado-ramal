@@ -345,6 +345,52 @@ public sealed class TelefoniaFacadeIntegrationTests
         Assert.Contains("19033", options.Registrations);
         Assert.Contains("Tecnologia da Informação", options.Sectors);
         Assert.Contains("Suporte ao sistema", options.Services);
+        Assert.Equal(OracleServiceOrderSyncStatuses.NotRequested, saved.OracleSyncStatus);
+    }
+
+    [Fact]
+    public async Task PostCallRecordRequestsImmediateOracleSynchronizationWhenEnabled()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var synchronizer = new RecordingOracleServiceOrderSynchronizer
+        {
+            Result = new OracleServiceOrderSyncResult(OracleServiceOrderSyncStatuses.Pending)
+        };
+        await using var fixture = await FacadeFixture.CreateAsync(
+            new TelefoniaSettings
+            {
+                CorrelationWindowHours = 6,
+                OracleCatalogEnabled = true,
+                OracleServiceOrderWriteEnabled = true,
+                OracleDefaultOfficeId = 29,
+                OraclePasswordConfigured = true
+            },
+            oraclePassword: "senha-protegida",
+            oracleServiceOrderSynchronizer: synchronizer);
+        var startedAt = new DateTimeOffset(2026, 12, 3, 14, 0, 0, TimeSpan.Zero);
+        var call = await fixture.SeedCallAsync(
+            "real-oracle-sync",
+            1,
+            CallStatus.Finished,
+            startedAt,
+            startedAt.AddMinutes(5));
+
+        await fixture.Facade.SavePostCallRecordAsync(new PostCallRecordInput(
+            call.Id,
+            "F19033 - LUIS TESTE",
+            "12 - TECNOLOGIA DA INFORMACAO",
+            AttendanceTypeOptions.VoiceOnly,
+            null,
+            "Solicitação recebida por telefone",
+            "479 - TI - ATENDIMENTO TELEFONICO",
+            "Orientação concluída"), cancellationToken);
+
+        var saved = await fixture.GetPostCallRecordAsync(call.Id);
+        Assert.NotNull(saved);
+        Assert.Equal(OracleServiceOrderSyncStatuses.Pending, saved.OracleSyncStatus);
+        Assert.Equal($"SCMJF:{call.Id:N}", saved.OracleIntegrationKey);
+        Assert.Equal(saved.Id, synchronizer.RecordId);
+        Assert.Equal(1, synchronizer.CallCount);
     }
 
     [Fact]
@@ -439,7 +485,8 @@ public sealed class TelefoniaFacadeIntegrationTests
             RecordingCommandService commandService,
             RecordingEventStore eventStore,
             RecordingEventChannel eventChannel,
-            CallNotificationHub notifications)
+            CallNotificationHub notifications,
+            RecordingOracleServiceOrderSynchronizer oracleServiceOrderSynchronizer)
         {
             _connection = connection;
             _factory = factory;
@@ -449,6 +496,7 @@ public sealed class TelefoniaFacadeIntegrationTests
             EventStore = eventStore;
             EventChannel = eventChannel;
             Notifications = notifications;
+            OracleServiceOrderSynchronizer = oracleServiceOrderSynchronizer;
         }
 
         public TelefoniaFacade Facade { get; }
@@ -457,11 +505,13 @@ public sealed class TelefoniaFacadeIntegrationTests
         public RecordingEventStore EventStore { get; }
         public RecordingEventChannel EventChannel { get; }
         public CallNotificationHub Notifications { get; }
+        public RecordingOracleServiceOrderSynchronizer OracleServiceOrderSynchronizer { get; }
 
         public static async Task<FacadeFixture> CreateAsync(
             TelefoniaSettings? initialSettings = null,
             IOracleCatalogReader? oracleCatalogReader = null,
-            string? oraclePassword = null)
+            string? oraclePassword = null,
+            RecordingOracleServiceOrderSynchronizer? oracleServiceOrderSynchronizer = null)
         {
             var connection = new SqliteConnection("Data Source=:memory:");
             await connection.OpenAsync();
@@ -509,6 +559,7 @@ public sealed class TelefoniaFacadeIntegrationTests
             var commandService = new RecordingCommandService();
             var eventStore = new RecordingEventStore();
             var eventChannel = new RecordingEventChannel();
+            var serviceOrderSynchronizer = oracleServiceOrderSynchronizer ?? new RecordingOracleServiceOrderSynchronizer();
             var facade = new TelefoniaFacade(
                 factory,
                 devices,
@@ -523,6 +574,7 @@ public sealed class TelefoniaFacadeIntegrationTests
                 listener,
                 listenerConfiguration,
                 oracleCatalogReader ?? new OracleCatalogReader(),
+                serviceOrderSynchronizer,
                 new FixedTimeProvider(new DateTimeOffset(2026, 7, 24, 15, 0, 0, TimeSpan.Zero)),
                 NullLogger<TelefoniaFacade>.Instance);
             return new FacadeFixture(
@@ -533,7 +585,8 @@ public sealed class TelefoniaFacadeIntegrationTests
                 commandService,
                 eventStore,
                 eventChannel,
-                notifications);
+                notifications,
+                serviceOrderSynchronizer);
         }
 
         public async Task<Call> SeedCallAsync(
@@ -704,6 +757,24 @@ public sealed class TelefoniaFacadeIntegrationTests
             CallCount++;
             DataSource = dataSource;
             UserId = userId;
+            return Task.FromResult(Result);
+        }
+    }
+
+    private sealed class RecordingOracleServiceOrderSynchronizer : IOracleServiceOrderSynchronizer
+    {
+        public OracleServiceOrderSyncResult Result { get; init; } =
+            new(OracleServiceOrderSyncStatuses.NotRequested);
+        public int CallCount { get; private set; }
+        public Guid? RecordId { get; private set; }
+
+        public Task<OracleServiceOrderSyncResult> SynchronizeAsync(
+            Guid callServiceRecordId,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            CallCount++;
+            RecordId = callServiceRecordId;
             return Task.FromResult(Result);
         }
     }

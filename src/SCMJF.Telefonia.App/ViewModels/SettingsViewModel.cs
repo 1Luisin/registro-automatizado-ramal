@@ -49,6 +49,8 @@ public partial class SettingsViewModel : OperationPageViewModel
     [ObservableProperty] private string _oracleUserId = "DBAMV";
     [ObservableProperty] private bool _oraclePasswordConfigured;
     [ObservableProperty] private string? _newOraclePassword;
+    [ObservableProperty] private bool _oracleServiceOrderWriteEnabled;
+    [ObservableProperty] private int _oracleDefaultOfficeId = 29;
 
     public SettingsViewModel(
         ISettingsStore settingsStore,
@@ -138,7 +140,9 @@ public partial class SettingsViewModel : OperationPageViewModel
             OracleCatalogEnabled = OracleCatalogEnabled,
             OracleDataSource = OracleDataSource.Trim(),
             OracleUserId = OracleUserId.Trim(),
-            OraclePasswordConfigured = hasOraclePassword
+            OraclePasswordConfigured = hasOraclePassword,
+            OracleServiceOrderWriteEnabled = OracleServiceOrderWriteEnabled,
+            OracleDefaultOfficeId = OracleDefaultOfficeId
         };
         settings.Validate();
         await _settingsStore.SaveAsync(settings);
@@ -330,5 +334,7 @@ public partial class SettingsViewModel : OperationPageViewModel
         OracleDataSource = settings.OracleDataSource;
         OracleUserId = settings.OracleUserId;
         OraclePasswordConfigured = settings.OraclePasswordConfigured;
+        OracleServiceOrderWriteEnabled = settings.OracleServiceOrderWriteEnabled;
+        OracleDefaultOfficeId = settings.OracleDefaultOfficeId;
     }
 }
