@@ -558,6 +558,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             .Distinct()
             .OrderBy(value => value)
             .ToListAsync(cancellationToken);
+        var localTiServices = FilterTiServices(localServices);
         var localSectors = savedSectors.Concat(contactSectors)
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.CurrentCultureIgnoreCase)
@@ -566,7 +567,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
 
         if (!_settings.Current.OracleCatalogEnabled)
         {
-            return new PostCallFormOptions(localRegistrations, localSectors, localServices);
+            return new PostCallFormOptions(localRegistrations, localSectors, localTiServices);
         }
 
         try
@@ -579,7 +580,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
                 return new PostCallFormOptions(
                     localRegistrations,
                     localSectors,
-                    localServices,
+                    localTiServices,
                     "Catálogos Oracle ativados, mas a credencial ainda não foi configurada. Usando dados locais.");
             }
 
@@ -591,7 +592,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             return new PostCallFormOptions(
                 MergeCatalog(oracle.Registrations, localRegistrations),
                 MergeCatalog(oracle.Sectors, localSectors),
-                MergeCatalog(oracle.Services, localServices));
+                FilterTiServices(MergeCatalog(oracle.Services, localTiServices)));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -605,9 +606,27 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             return new PostCallFormOptions(
                 localRegistrations,
                 localSectors,
-                localServices,
+                localTiServices,
                 "O Oracle não respondeu. O formulário continua com os dados locais já conhecidos.");
         }
+    }
+
+    private static IReadOnlyList<string> FilterTiServices(IEnumerable<string> values)
+        => values
+            .Where(IsTiServiceLabel)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    private static bool IsTiServiceLabel(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var separator = value.IndexOf(" - ", StringComparison.Ordinal);
+        var description = separator >= 0 ? value[(separator + 3)..] : value;
+        return description.TrimStart().StartsWith("TI -", StringComparison.OrdinalIgnoreCase);
     }
 
     private static IReadOnlyList<string> MergeCatalog(

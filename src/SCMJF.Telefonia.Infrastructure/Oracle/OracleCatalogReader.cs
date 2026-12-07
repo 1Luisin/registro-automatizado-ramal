@@ -28,6 +28,7 @@ public sealed class OracleCatalogReader : IOracleCatalogReader
           from dbamv.tipo_os
          where cd_tipo_os is not null
            and ds_tipo_os is not null
+           and upper(trim(ds_tipo_os)) like 'TI -%'
          order by ds_tipo_os, cd_tipo_os
         """;
 

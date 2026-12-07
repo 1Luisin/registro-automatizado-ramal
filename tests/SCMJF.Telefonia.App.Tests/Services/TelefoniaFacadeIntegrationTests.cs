@@ -333,7 +333,7 @@ public sealed class TelefoniaFacadeIntegrationTests
             AttendanceTypeOptions.AnyDesk,
             "987.654.321",
             "Usuário sem acesso ao sistema",
-            "Suporte ao sistema",
+            "65 - TI - SOFTWARES E SISTEMAS",
             "Credenciais revisadas e acesso restabelecido"), cancellationToken);
 
         var saved = await fixture.GetPostCallRecordAsync(call.Id);
@@ -344,7 +344,7 @@ public sealed class TelefoniaFacadeIntegrationTests
         var options = await fixture.Facade.GetPostCallFormOptionsAsync(cancellationToken);
         Assert.Contains("19033", options.Registrations);
         Assert.Contains("Tecnologia da Informação", options.Sectors);
-        Assert.Contains("Suporte ao sistema", options.Services);
+        Assert.Contains("65 - TI - SOFTWARES E SISTEMAS", options.Services);
         Assert.Equal(OracleServiceOrderSyncStatuses.NotRequested, saved.OracleSyncStatus);
     }
 
@@ -402,7 +402,7 @@ public sealed class TelefoniaFacadeIntegrationTests
             Result = new OracleCatalogSnapshot(
                 ["19033 - LUIS TESTE"],
                 ["12 - TECNOLOGIA DA INFORMACAO"],
-                ["479 - TI - ATENDIMENTO TELEFONICO"])
+                ["479 - TI - ATENDIMENTO TELEFONICO", "115 - MG - CONSERTAR PORTA PAPEL"])
         };
         await using var fixture = await FacadeFixture.CreateAsync(
             new TelefoniaSettings
@@ -421,10 +421,54 @@ public sealed class TelefoniaFacadeIntegrationTests
         Assert.Contains("19033 - LUIS TESTE", options.Registrations);
         Assert.Contains("12 - TECNOLOGIA DA INFORMACAO", options.Sectors);
         Assert.Contains("479 - TI - ATENDIMENTO TELEFONICO", options.Services);
+        Assert.DoesNotContain("115 - MG - CONSERTAR PORTA PAPEL", options.Services);
         Assert.Null(options.CatalogNotice);
         Assert.Equal(1, oracle.CallCount);
         Assert.Equal("bd01:1521/prd", oracle.DataSource);
         Assert.Equal("DBAMV", oracle.UserId);
+    }
+
+    [Fact]
+    public async Task PostCallSelectorsDoNotReintroduceNonTiServicesFromLocalHistory()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var startedAt = new DateTimeOffset(2026, 12, 7, 13, 0, 0, TimeSpan.Zero);
+        var tiCall = await fixture.SeedCallAsync(
+            "ti-service-history",
+            1,
+            CallStatus.Finished,
+            startedAt,
+            startedAt.AddMinutes(2));
+        var maintenanceCall = await fixture.SeedCallAsync(
+            "maintenance-service-history",
+            1,
+            CallStatus.Finished,
+            startedAt.AddMinutes(3),
+            startedAt.AddMinutes(5));
+        await fixture.Facade.SavePostCallRecordAsync(new PostCallRecordInput(
+            tiCall.Id,
+            "F19033 - LUIS TESTE",
+            "12 - TECNOLOGIA DA INFORMACAO",
+            AttendanceTypeOptions.VoiceOnly,
+            null,
+            "Relato TI",
+            "479 - TI - ATENDIMENTO TELEFONICO",
+            "Atendimento realizado"), cancellationToken);
+        await fixture.Facade.SavePostCallRecordAsync(new PostCallRecordInput(
+            maintenanceCall.Id,
+            "F19033 - LUIS TESTE",
+            "12 - TECNOLOGIA DA INFORMACAO",
+            AttendanceTypeOptions.VoiceOnly,
+            null,
+            "Relato manutenção",
+            "115 - MG - CONSERTAR PORTA PAPEL",
+            "Atendimento realizado"), cancellationToken);
+
+        var options = await fixture.Facade.GetPostCallFormOptionsAsync(cancellationToken);
+
+        Assert.Contains("479 - TI - ATENDIMENTO TELEFONICO", options.Services);
+        Assert.DoesNotContain("115 - MG - CONSERTAR PORTA PAPEL", options.Services);
     }
 
     [Fact]

@@ -20,6 +20,15 @@ public sealed class OracleCatalogReaderTests
         Assert.Contains("nm_usuario", OracleCatalogReader.RegistrationsSql, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void ServiceQueryReturnsOnlyTiServiceTypes()
+    {
+        Assert.Contains(
+            "upper(trim(ds_tipo_os)) like 'TI -%'",
+            OracleCatalogReader.ServicesSql,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void AssertReadOnlySelect(string sql, string expectedTable)
     {
         var normalized = sql.Trim();
