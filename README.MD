@@ -144,7 +144,7 @@ O formulário de pós-atendimento pode carregar opções do MV sem gravar no Ora
 
 - matrículas ativas de `DBASGU.USUARIOS`, exibidas como `matrícula - nome completo`;
 - setores ativos de `DBAMV.SETOR`;
-- serviços de TI de `DBAMV.MANU_SERV`, limitados aos serviços vinculados à oficina configurada em `DBAMV.OFI_SERV`.
+- localidades de `DBAMV.LOCALIDADE`, exibidas somente quando vinculadas ao setor selecionado.
 
 Em **Configurações → Catálogos Oracle (somente leitura)**, confirme o servidor,
 informe um usuário com permissão de `SELECT` nesses objetos e digite a senha.
@@ -157,7 +157,9 @@ formulário continua usando os valores já conhecidos no banco local.
 
 Quando a gravação direta estiver habilitada, o atendimento concluído gera, na mesma
 transação Oracle, uma OS em `DBAMV.SOLICITACAO_OS` e o respectivo serviço em
-`DBAMV.ITSOLICITACAO_OS`. Consulte o contrato completo em
+`DBAMV.ITSOLICITACAO_OS`. O tipo da OS é fixo em `479 - TI - ATENDIMENTO TELEFÔNICO`
+e o item obrigatório usa `1455 - TI - TRIAGEM`; nenhum dos dois pode ser alterado no
+formulário. Consulte o contrato completo em
 [docs/INTEGRACAO_ORACLE_SOLICITACAO_OS.md](docs/INTEGRACAO_ORACLE_SOLICITACAO_OS.md).
 
 ## Configurar o firewall

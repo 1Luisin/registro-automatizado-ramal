@@ -7,7 +7,6 @@ namespace SCMJF.Telefonia.Infrastructure.Oracle;
 
 public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
 {
-    internal const int TelephoneServiceOrderTypeCode = 479;
     internal const string TelephoneServiceSummary = "ATENDIMENTO TELEFONICO";
 
     internal const string ExistingOrderSql = """
@@ -18,12 +17,13 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
          where os.cd_tipo_os = 479
            and os.nm_usuario = :registration_code
            and os.cd_setor = :sector_code
+           and os.cd_localidade = :locality_code
            and os.cd_oficina = :office_code
            and os.ds_servico_geral = :attendance_type
            and os.ds_ramal = :remote_extension
            and os.dt_pedido = :requested_at
            and os.dt_execucao = :completed_at
-           and item.cd_servico = :service_code
+           and item.cd_servico = 1455
            and item.hr_inicio = :requested_at
            and item.hr_final = :completed_at
            and item.ds_servico = :performed_service
@@ -45,15 +45,17 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
           cross join dbamv.manu_serv servico
           join dbamv.ofi_serv oficina_servico
             on oficina_servico.cd_servico = servico.cd_servico
+          cross join dbamv.localidade localidade
          where upper(caller.cd_usuario) = upper(:registration_code)
            and caller.sn_ativo = 'S'
            and setor.cd_setor = :sector_code
            and setor.sn_ativo = 'S'
            and upper(operator_user.cd_usuario) = upper(:operator_user_code)
            and operator_user.sn_ativo = 'S'
-           and servico.cd_servico = :service_code
-           and upper(trim(servico.nm_servico)) like 'TI -%'
+           and servico.cd_servico = 1455
            and oficina_servico.cd_oficina = :office_code
+           and localidade.cd_localidade = :locality_code
+           and localidade.cd_setor = setor.cd_setor
            and rownum = 1
         """;
 
@@ -61,7 +63,7 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
         insert into dbamv.solicitacao_os (
             cd_os, dt_pedido, ds_servico, ds_observacao, dt_execucao,
             nm_solicitante, tp_situacao, cd_setor, cd_multi_empresa,
-            cd_tipo_os, nm_usuario, dt_ultima_atualizacao, cd_oficina,
+            cd_tipo_os, nm_usuario, dt_ultima_atualizacao, cd_localidade, cd_oficina,
             sn_ordem_servico_principal, sn_paciente, ds_ramal, tp_prioridade,
             sn_recebida, cd_responsavel, sn_etiqueta_impressa, sn_email_enviado,
             tp_classificacao, ds_servico_geral, cd_usuario_cadastro_os,
@@ -70,7 +72,7 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
         ) values (
             dbamv.seq_os.nextval, :requested_at, 'ATENDIMENTO TELEFONICO',
             :report, :completed_at, :requester_name, 'C', :sector_code,
-            :company_code, 479, :registration_code, :completed_at, :office_code,
+            :company_code, 479, :registration_code, :completed_at, :locality_code, :office_code,
             'S', 'N', :remote_extension, 'M', 'N', :operator_user_code, 'N',
             'N', 'P', :attendance_type, :operator_user_code, :completed_at,
             :operator_user_code, :completed_at, :operator_user_code, :completed_at
@@ -85,7 +87,7 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
             sn_check_list
         ) values (
             dbamv.seq_itos.nextval, :completed_at, :requested_at, :spent_hours,
-            :service_order_id, :employee_code, :service_code, :performed_service,
+            :service_order_id, :employee_code, 1455, :performed_service,
             :spent_minutes, 'N'
         )
         returning cd_itsolicitacao_os into :generated_service_item_id
@@ -134,7 +136,7 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
         if (references is null)
         {
             throw new OracleServiceOrderValidationException(
-                "Matrícula, operador, funcionário, setor ou serviço de TI não foi encontrado como ativo e vinculado à oficina no Oracle.");
+                "Matrícula, operador, funcionário, setor, localidade ou serviço padrão não foi encontrado com o vínculo esperado no Oracle.");
         }
 
         var serviceOrderId = await InsertOrderAsync(connection, transaction, request, references, cancellationToken).ConfigureAwait(false);
@@ -163,9 +165,9 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
         {
             throw new OracleServiceOrderValidationException("A matrícula selecionada é inválida.");
         }
-        if (request.SectorCode <= 0 || request.ServiceCode <= 0 || request.OfficeCode <= 0)
+        if (request.SectorCode <= 0 || request.LocalityCode <= 0 || request.OfficeCode <= 0)
         {
-            throw new OracleServiceOrderValidationException("Setor, serviço ou oficina Oracle é inválido.");
+            throw new OracleServiceOrderValidationException("Setor, localidade ou oficina Oracle é inválido.");
         }
         if (string.IsNullOrWhiteSpace(request.OperatorUserCode) || request.OperatorUserCode.Length > 30)
         {
@@ -213,8 +215,8 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
         await using var command = CreateCommand(connection, transaction, ValidateReferencesSql);
         command.Parameters.Add("registration_code", OracleDbType.Varchar2, 30).Value = request.RegistrationCode.Trim();
         command.Parameters.Add("sector_code", OracleDbType.Int32).Value = request.SectorCode;
+        command.Parameters.Add("locality_code", OracleDbType.Int32).Value = request.LocalityCode;
         command.Parameters.Add("operator_user_code", OracleDbType.Varchar2, 30).Value = request.OperatorUserCode.Trim();
-        command.Parameters.Add("service_code", OracleDbType.Int32).Value = request.ServiceCode;
         command.Parameters.Add("office_code", OracleDbType.Int32).Value = request.OfficeCode;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -244,6 +246,7 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
         command.Parameters.Add("sector_code", OracleDbType.Int32).Value = request.SectorCode;
         command.Parameters.Add("company_code", OracleDbType.Int32).Value = references.CompanyCode;
         command.Parameters.Add("registration_code", OracleDbType.Varchar2, 30).Value = references.RegistrationCode;
+        command.Parameters.Add("locality_code", OracleDbType.Int32).Value = request.LocalityCode;
         command.Parameters.Add("office_code", OracleDbType.Int32).Value = request.OfficeCode;
         command.Parameters.Add("remote_extension", OracleDbType.Varchar2, 20).Value = Truncate(request.RemoteExtension.Trim(), 20);
         command.Parameters.Add("operator_user_code", OracleDbType.Varchar2, 30).Value = references.OperatorUserCode;
@@ -269,7 +272,6 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
         command.Parameters.Add("spent_hours", OracleDbType.Int32).Value = spentTime.Hours;
         command.Parameters.Add("service_order_id", OracleDbType.Int64).Value = serviceOrderId;
         command.Parameters.Add("employee_code", OracleDbType.Int32).Value = references.EmployeeCode;
-        command.Parameters.Add("service_code", OracleDbType.Int32).Value = request.ServiceCode;
         command.Parameters.Add("performed_service", OracleDbType.Varchar2, 2000).Value = request.PerformedService.Trim();
         command.Parameters.Add("spent_minutes", OracleDbType.Int32).Value = spentTime.Minutes;
         var output = command.Parameters.Add("generated_service_item_id", OracleDbType.Int64);
@@ -282,12 +284,12 @@ public sealed class OracleServiceOrderWriter : IOracleServiceOrderWriter
     {
         command.Parameters.Add("registration_code", OracleDbType.Varchar2, 30).Value = request.RegistrationCode.Trim();
         command.Parameters.Add("sector_code", OracleDbType.Int32).Value = request.SectorCode;
+        command.Parameters.Add("locality_code", OracleDbType.Int32).Value = request.LocalityCode;
         command.Parameters.Add("office_code", OracleDbType.Int32).Value = request.OfficeCode;
         command.Parameters.Add("attendance_type", OracleDbType.Varchar2, 4000).Value = request.AttendanceType.Trim();
         command.Parameters.Add("remote_extension", OracleDbType.Varchar2, 20).Value = Truncate(request.RemoteExtension.Trim(), 20);
         command.Parameters.Add("requested_at", OracleDbType.Date).Value = request.RequestedLocal;
         command.Parameters.Add("completed_at", OracleDbType.Date).Value = request.CompletedLocal;
-        command.Parameters.Add("service_code", OracleDbType.Int32).Value = request.ServiceCode;
         command.Parameters.Add("performed_service", OracleDbType.Varchar2, 2000).Value = request.PerformedService.Trim();
     }
 

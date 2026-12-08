@@ -225,14 +225,14 @@ public sealed class OracleServiceOrderSynchronizer(
     {
         var registrationCode = ParseTextCode(record.Registration, "matrícula");
         var sectorCode = ParseNumericCode(record.Sector, "setor");
-        var serviceCode = ParseNumericCode(record.Service, "serviço");
+        var localityCode = ParseNumericCode(record.Locality, "localidade");
         var operatorCode = string.IsNullOrWhiteSpace(record.OracleOperatorUser)
             ? NormalizeOperator(Environment.UserName)
             : NormalizeOperator(record.OracleOperatorUser);
         return new OracleServiceOrderRequest(
             registrationCode,
             sectorCode,
-            serviceCode,
+            localityCode,
             officeCode,
             operatorCode,
             record.Report,

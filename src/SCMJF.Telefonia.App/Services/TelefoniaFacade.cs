@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
@@ -553,12 +554,17 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             .Select(value => value.Department!)
             .Distinct()
             .ToListAsync(cancellationToken);
-        var localServices = await db.CallServiceRecords.AsNoTracking()
-            .Select(value => value.Service)
+        var localLocalityRecords = await db.CallServiceRecords.AsNoTracking()
+            .Where(value => value.Locality != string.Empty)
+            .Select(value => new { value.Locality, value.Sector })
             .Distinct()
-            .OrderBy(value => value)
             .ToListAsync(cancellationToken);
-        var localTiServices = FilterTiServices(localServices);
+        var localLocalities = localLocalityRecords
+            .Select(value => MapLocality(value.Locality, value.Sector))
+            .Where(value => value is not null)
+            .Cast<PostCallLocalityOption>()
+            .DistinctBy(value => value.Code)
+            .ToList();
         var localSectors = savedSectors.Concat(contactSectors)
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.CurrentCultureIgnoreCase)
@@ -567,7 +573,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
 
         if (!_settings.Current.OracleCatalogEnabled)
         {
-            return new PostCallFormOptions(localRegistrations, localSectors, localTiServices);
+            return new PostCallFormOptions(localRegistrations, localSectors, localLocalities);
         }
 
         try
@@ -580,7 +586,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
                 return new PostCallFormOptions(
                     localRegistrations,
                     localSectors,
-                    localTiServices,
+                    localLocalities,
                     "Catálogos Oracle ativados, mas a credencial ainda não foi configurada. Usando dados locais.");
             }
 
@@ -588,12 +594,16 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
                 _settings.Current.OracleDataSource,
                 _settings.Current.OracleUserId,
                 password,
-                _settings.Current.OracleDefaultOfficeId,
                 cancellationToken);
             return new PostCallFormOptions(
                 MergeCatalog(oracle.Registrations, localRegistrations),
                 MergeCatalog(oracle.Sectors, localSectors),
-                FilterTiServices(oracle.Services));
+                oracle.Localities
+                    .Select(value => new PostCallLocalityOption(
+                        value.Code,
+                        value.Description,
+                        value.SectorCode))
+                    .ToList());
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -607,27 +617,31 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
             return new PostCallFormOptions(
                 localRegistrations,
                 localSectors,
-                localTiServices,
+                localLocalities,
                 "O Oracle não respondeu. O formulário continua com os dados locais já conhecidos.");
         }
     }
 
-    private static IReadOnlyList<string> FilterTiServices(IEnumerable<string> values)
-        => values
-            .Where(IsTiServiceLabel)
-            .Distinct(StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-
-    private static bool IsTiServiceLabel(string? value)
+    private static PostCallLocalityOption? MapLocality(string locality, string sector)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        if (!TryParseCatalogCode(locality, out var localityCode) ||
+            !TryParseCatalogCode(sector, out var sectorCode))
         {
-            return false;
+            return null;
         }
 
+        var separator = locality.IndexOf(" - ", StringComparison.Ordinal);
+        var description = separator >= 0 ? locality[(separator + 3)..].Trim() : locality.Trim();
+        return string.IsNullOrWhiteSpace(description)
+            ? null
+            : new PostCallLocalityOption(localityCode, description, sectorCode);
+    }
+
+    private static bool TryParseCatalogCode(string value, out int code)
+    {
         var separator = value.IndexOf(" - ", StringComparison.Ordinal);
-        var description = separator >= 0 ? value[(separator + 3)..] : value;
-        return description.TrimStart().StartsWith("TI -", StringComparison.OrdinalIgnoreCase);
+        var candidate = separator >= 0 ? value[..separator] : value;
+        return int.TryParse(candidate.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out code) && code > 0;
     }
 
     private static IReadOnlyList<string> MergeCatalog(
@@ -648,8 +662,12 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         var sector = RequireValue(input.Sector, "Setor", 200);
         var attendanceType = RequireValue(input.AttendanceType, "Tipo de atendimento", 80);
         var report = RequireValue(input.Report, "Relato", 4000);
-        var service = RequireValue(input.Service, "Serviço", 240);
+        var locality = RequireValue(input.Locality, "Localidade", 160);
         var performedService = RequireValue(input.PerformedService, "Serviço realizado", 2000);
+        if (!TryParseCatalogCode(locality, out _))
+        {
+            throw new InvalidOperationException("Selecione uma localidade válida.");
+        }
         if (!AttendanceTypeOptions.All.Contains(attendanceType, StringComparer.Ordinal))
         {
             throw new InvalidOperationException("Selecione um tipo de atendimento válido.");
@@ -695,7 +713,8 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         record.AttendanceType = attendanceType;
         record.IpOrCode = remoteAssistance ? ipOrCode : null;
         record.Report = report;
-        record.Service = service;
+        record.Locality = locality;
+        record.Service = OracleTelephoneServiceOrderRules.OrderTypeLabel;
         record.PerformedService = performedService;
         var synchronizeWithOracle = _settings.Current.OracleServiceOrderWriteEnabled;
         record.OracleSyncStatus = synchronizeWithOracle

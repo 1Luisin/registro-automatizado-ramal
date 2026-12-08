@@ -21,9 +21,9 @@ public sealed partial class PostCallFormViewModel : ObservableObject
     private string _attendanceType = AttendanceTypeOptions.VoiceOnly;
     [ObservableProperty] private string _ipOrCode = string.Empty;
     [ObservableProperty] private string _report = string.Empty;
-    [ObservableProperty] private string _service = string.Empty;
-    [ObservableProperty] private string? _selectedService;
-    [ObservableProperty] private IReadOnlyList<string> _serviceSuggestions = [];
+    [ObservableProperty] private string _locality = string.Empty;
+    [ObservableProperty] private string? _selectedLocality;
+    [ObservableProperty] private IReadOnlyList<string> _localitySuggestions = [];
     [ObservableProperty] private string _performedService = string.Empty;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty]
@@ -42,7 +42,7 @@ public sealed partial class PostCallFormViewModel : ObservableObject
         _close = close;
         RefreshRegistrationSuggestions();
         RefreshSectorSuggestions();
-        RefreshServiceSuggestions();
+        RefreshLocalitySuggestions();
     }
 
     public PostCallContext Context { get; }
@@ -79,6 +79,7 @@ public sealed partial class PostCallFormViewModel : ObservableObject
 
         SelectedSector = null;
         RefreshSectorSuggestions();
+        ClearLocalityWhenSectorChanges();
     }
 
     partial void OnSelectedSectorChanged(string? value)
@@ -87,24 +88,27 @@ public sealed partial class PostCallFormViewModel : ObservableObject
         {
             Sector = value;
         }
+
+        ClearLocalityWhenSectorChanges();
+        RefreshLocalitySuggestions();
     }
 
-    partial void OnServiceChanged(string value)
+    partial void OnLocalityChanged(string value)
     {
-        if (string.Equals(value, SelectedService, StringComparison.Ordinal))
+        if (string.Equals(value, SelectedLocality, StringComparison.Ordinal))
         {
             return;
         }
 
-        SelectedService = null;
-        RefreshServiceSuggestions();
+        SelectedLocality = null;
+        RefreshLocalitySuggestions();
     }
 
-    partial void OnSelectedServiceChanged(string? value)
+    partial void OnSelectedLocalityChanged(string? value)
     {
         if (!string.IsNullOrWhiteSpace(value))
         {
-            Service = value;
+            Locality = value;
         }
     }
 
@@ -142,7 +146,7 @@ public sealed partial class PostCallFormViewModel : ObservableObject
                 AttendanceType,
                 IsRemoteAssistance ? IpOrCode : null,
                 Report,
-                Service,
+                Locality,
                 PerformedService));
             _close();
         }
@@ -167,7 +171,7 @@ public sealed partial class PostCallFormViewModel : ObservableObject
         if (IsRemoteAssistance && string.IsNullOrWhiteSpace(IpOrCode)) return "Informe o IP/CÓDIGO do acesso remoto.";
         if (IpOrCode.Any(value => !char.IsDigit(value) && value != '.')) return "IP/CÓDIGO aceita somente números e pontos.";
         if (string.IsNullOrWhiteSpace(Report)) return "Preencha o relato do usuário.";
-        if (string.IsNullOrWhiteSpace(Service)) return "Informe o serviço executado.";
+        if (!TryGetSelectedLocality(out _)) return "Selecione uma localidade vinculada ao setor informado.";
         if (string.IsNullOrWhiteSpace(PerformedService)) return "Descreva o serviço realizado.";
         return null;
     }
@@ -178,8 +182,63 @@ public sealed partial class PostCallFormViewModel : ObservableObject
     private void RefreshSectorSuggestions()
         => SectorSuggestions = FilterSuggestions(Options.Sectors, Sector);
 
-    private void RefreshServiceSuggestions()
-        => ServiceSuggestions = FilterSuggestions(Options.Services, Service);
+    private void RefreshLocalitySuggestions()
+    {
+        if (!TryParseCatalogCode(Sector, out var sectorCode))
+        {
+            LocalitySuggestions = [];
+            return;
+        }
+
+        LocalitySuggestions = FilterSuggestions(
+            Options.Localities
+                .Where(value => value.SectorCode == sectorCode)
+                .Select(value => value.Label)
+                .ToList(),
+            Locality);
+    }
+
+    private void ClearLocalityWhenSectorChanges()
+    {
+        if (string.IsNullOrWhiteSpace(Locality))
+        {
+            return;
+        }
+
+        if (!TryGetSelectedLocality(out _))
+        {
+            SelectedLocality = null;
+            Locality = string.Empty;
+        }
+    }
+
+    private bool TryGetSelectedLocality(out PostCallLocalityOption? locality)
+    {
+        locality = null;
+        if (!TryParseCatalogCode(Sector, out var sectorCode) ||
+            !TryParseCatalogCode(Locality, out var localityCode))
+        {
+            return false;
+        }
+
+        locality = Options.Localities.FirstOrDefault(value =>
+            value.Code == localityCode &&
+            value.SectorCode == sectorCode &&
+            string.Equals(value.Label, Locality.Trim(), StringComparison.CurrentCultureIgnoreCase));
+        return locality is not null;
+    }
+
+    private static bool TryParseCatalogCode(string? value, out int code)
+    {
+        var candidate = value?.Trim() ?? string.Empty;
+        var separator = candidate.IndexOf(" - ", StringComparison.Ordinal);
+        if (separator >= 0)
+        {
+            candidate = candidate[..separator];
+        }
+
+        return int.TryParse(candidate, out code) && code > 0;
+    }
 
     private static IReadOnlyList<string> FilterSuggestions(
         IReadOnlyList<string> source,

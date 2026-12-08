@@ -6,14 +6,21 @@ public interface IOracleCatalogReader
         string dataSource,
         string userId,
         string password,
-        int officeCode,
         CancellationToken cancellationToken = default);
 }
 
 public sealed record OracleCatalogSnapshot(
     IReadOnlyList<string> Registrations,
     IReadOnlyList<string> Sectors,
-    IReadOnlyList<string> Services);
+    IReadOnlyList<OracleLocalityOption> Localities);
+
+public sealed record OracleLocalityOption(
+    int Code,
+    string Description,
+    int SectorCode)
+{
+    public string Label => $"{Code} - {Description}";
+}
 
 public static class OracleCatalogCredentials
 {

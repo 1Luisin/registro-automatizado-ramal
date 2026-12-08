@@ -168,10 +168,18 @@ public sealed record PostCallContext(
 public sealed record PostCallFormOptions(
     IReadOnlyList<string> Registrations,
     IReadOnlyList<string> Sectors,
-    IReadOnlyList<string> Services,
+    IReadOnlyList<PostCallLocalityOption> Localities,
     string? CatalogNotice = null)
 {
     public bool HasCatalogNotice => !string.IsNullOrWhiteSpace(CatalogNotice);
+}
+
+public sealed record PostCallLocalityOption(
+    int Code,
+    string Description,
+    int SectorCode)
+{
+    public string Label => $"{Code} - {Description}";
 }
 
 public sealed record PostCallRecordInput(
@@ -181,5 +189,5 @@ public sealed record PostCallRecordInput(
     string AttendanceType,
     string? IpOrCode,
     string Report,
-    string Service,
+    string Locality,
     string PerformedService);

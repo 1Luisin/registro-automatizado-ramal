@@ -144,6 +144,11 @@ namespace SCMJF.Telefonia.Infrastructure.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Locality")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("OracleIntegrationKey")
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
@@ -208,6 +213,8 @@ namespace SCMJF.Telefonia.Infrastructure.Data.Migrations
 
                     b.HasIndex("CallId")
                         .IsUnique();
+
+                    b.HasIndex("Locality");
 
                     b.HasIndex("OracleIntegrationKey");
 

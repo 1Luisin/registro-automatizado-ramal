@@ -9,6 +9,7 @@ public sealed class CallServiceRecord
     public string AttendanceType { get; set; } = string.Empty;
     public string? IpOrCode { get; set; }
     public string Report { get; set; } = string.Empty;
+    public string Locality { get; set; } = string.Empty;
     public string Service { get; set; } = string.Empty;
     public string PerformedService { get; set; } = string.Empty;
     public string OracleSyncStatus { get; set; } = OracleServiceOrderSyncStatuses.NotRequested;

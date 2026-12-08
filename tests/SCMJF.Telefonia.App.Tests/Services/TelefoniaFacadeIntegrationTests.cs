@@ -329,22 +329,24 @@ public sealed class TelefoniaFacadeIntegrationTests
         await fixture.Facade.SavePostCallRecordAsync(new PostCallRecordInput(
             call.Id,
             "19033",
-            "Tecnologia da Informação",
+            "12 - Tecnologia da Informação",
             AttendanceTypeOptions.AnyDesk,
             "987.654.321",
             "Usuário sem acesso ao sistema",
-            "779 - TI - SOFTWARES E SISTEMAS",
+            "408 - ANTIGA SALA DA TECNOLOGIA",
             "Credenciais revisadas e acesso restabelecido"), cancellationToken);
 
         var saved = await fixture.GetPostCallRecordAsync(call.Id);
         Assert.NotNull(saved);
         Assert.Equal("19033", saved.Registration);
+        Assert.Equal("408 - ANTIGA SALA DA TECNOLOGIA", saved.Locality);
+        Assert.Equal(OracleTelephoneServiceOrderRules.OrderTypeLabel, saved.Service);
         Assert.Equal(AttendanceTypeOptions.AnyDesk, saved.AttendanceType);
         Assert.Equal("987.654.321", saved.IpOrCode);
         var options = await fixture.Facade.GetPostCallFormOptionsAsync(cancellationToken);
         Assert.Contains("19033", options.Registrations);
-        Assert.Contains("Tecnologia da Informação", options.Sectors);
-        Assert.Contains("779 - TI - SOFTWARES E SISTEMAS", options.Services);
+        Assert.Contains("12 - Tecnologia da Informação", options.Sectors);
+        Assert.Contains(options.Localities, value => value.Code == 408 && value.SectorCode == 12);
         Assert.Equal(OracleServiceOrderSyncStatuses.NotRequested, saved.OracleSyncStatus);
     }
 
@@ -382,7 +384,7 @@ public sealed class TelefoniaFacadeIntegrationTests
             AttendanceTypeOptions.VoiceOnly,
             null,
             "Solicitação recebida por telefone",
-            "779 - TI - SOFTWARES E SISTEMAS",
+            "408 - ANTIGA SALA DA TECNOLOGIA",
             "Orientação concluída"), cancellationToken);
 
         var saved = await fixture.GetPostCallRecordAsync(call.Id);
@@ -402,7 +404,10 @@ public sealed class TelefoniaFacadeIntegrationTests
             Result = new OracleCatalogSnapshot(
                 ["19033 - LUIS TESTE"],
                 ["12 - TECNOLOGIA DA INFORMACAO"],
-                ["779 - TI - SOFTWARES E SISTEMAS", "115 - MG - CONSERTAR PORTA PAPEL"])
+                [
+                    new OracleLocalityOption(408, "ANTIGA SALA DA TECNOLOGIA", 12),
+                    new OracleLocalityOption(409, "SALA DE SUPORTE", 12)
+                ])
         };
         await using var fixture = await FacadeFixture.CreateAsync(
             new TelefoniaSettings
@@ -430,37 +435,36 @@ public sealed class TelefoniaFacadeIntegrationTests
             AttendanceTypeOptions.VoiceOnly,
             null,
             "Relato anterior",
-            "479 - TI - ATENDIMENTO TELEFONICO",
+            "408 - ANTIGA SALA DA TECNOLOGIA",
             "Atendimento anterior"), cancellationToken);
 
         var options = await fixture.Facade.GetPostCallFormOptionsAsync(cancellationToken);
 
         Assert.Contains("19033 - LUIS TESTE", options.Registrations);
         Assert.Contains("12 - TECNOLOGIA DA INFORMACAO", options.Sectors);
-        Assert.Contains("779 - TI - SOFTWARES E SISTEMAS", options.Services);
-        Assert.DoesNotContain("479 - TI - ATENDIMENTO TELEFONICO", options.Services);
-        Assert.DoesNotContain("115 - MG - CONSERTAR PORTA PAPEL", options.Services);
+        Assert.Contains(options.Localities, value => value.Code == 408 && value.SectorCode == 12);
+        Assert.Contains(options.Localities, value => value.Code == 409 && value.SectorCode == 12);
         Assert.Null(options.CatalogNotice);
         Assert.Equal(1, oracle.CallCount);
         Assert.Equal("bd01:1521/prd", oracle.DataSource);
         Assert.Equal("DBAMV", oracle.UserId);
-        Assert.Equal(29, oracle.OfficeCode);
+        Assert.Null(oracle.OfficeCode);
     }
 
     [Fact]
-    public async Task PostCallSelectorsDoNotReintroduceNonTiServicesFromLocalHistory()
+    public async Task PostCallSelectorsPreserveLocalityAndSectorRelationshipsFromLocalHistory()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await FacadeFixture.CreateAsync();
         var startedAt = new DateTimeOffset(2026, 12, 7, 13, 0, 0, TimeSpan.Zero);
         var tiCall = await fixture.SeedCallAsync(
-            "ti-service-history",
+            "technology-locality-history",
             1,
             CallStatus.Finished,
             startedAt,
             startedAt.AddMinutes(2));
         var maintenanceCall = await fixture.SeedCallAsync(
-            "maintenance-service-history",
+            "administration-locality-history",
             1,
             CallStatus.Finished,
             startedAt.AddMinutes(3),
@@ -472,22 +476,22 @@ public sealed class TelefoniaFacadeIntegrationTests
             AttendanceTypeOptions.VoiceOnly,
             null,
             "Relato TI",
-            "779 - TI - SOFTWARES E SISTEMAS",
+            "408 - ANTIGA SALA DA TECNOLOGIA",
             "Atendimento realizado"), cancellationToken);
         await fixture.Facade.SavePostCallRecordAsync(new PostCallRecordInput(
             maintenanceCall.Id,
             "F19033 - LUIS TESTE",
-            "12 - TECNOLOGIA DA INFORMACAO",
+            "1 - ADMINISTRACAO",
             AttendanceTypeOptions.VoiceOnly,
             null,
             "Relato manutenção",
-            "115 - MG - CONSERTAR PORTA PAPEL",
+            "15 - RECEPCAO ADMINISTRATIVA",
             "Atendimento realizado"), cancellationToken);
 
         var options = await fixture.Facade.GetPostCallFormOptionsAsync(cancellationToken);
 
-        Assert.Contains("779 - TI - SOFTWARES E SISTEMAS", options.Services);
-        Assert.DoesNotContain("115 - MG - CONSERTAR PORTA PAPEL", options.Services);
+        Assert.Contains(options.Localities, value => value.Code == 408 && value.SectorCode == 12);
+        Assert.Contains(options.Localities, value => value.Code == 15 && value.SectorCode == 1);
     }
 
     [Fact]
@@ -814,7 +818,6 @@ public sealed class TelefoniaFacadeIntegrationTests
             string dataSource,
             string userId,
             string password,
-            int officeCode,
             CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -822,7 +825,6 @@ public sealed class TelefoniaFacadeIntegrationTests
             CallCount++;
             DataSource = dataSource;
             UserId = userId;
-            OfficeCode = officeCode;
             return Task.FromResult(Result);
         }
     }

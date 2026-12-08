@@ -28,7 +28,7 @@ public sealed class OracleServiceOrderSynchronizerTests
         Assert.NotNull(writer.Request);
         Assert.Equal("M046328", writer.Request.RegistrationCode);
         Assert.Equal(12, writer.Request.SectorCode);
-        Assert.Equal(779, writer.Request.ServiceCode);
+        Assert.Equal(408, writer.Request.LocalityCode);
         Assert.Equal(29, writer.Request.OfficeCode);
         Assert.Equal("F19033", writer.Request.OperatorUserCode);
 
@@ -126,7 +126,8 @@ public sealed class OracleServiceOrderSynchronizerTests
             AttendanceType = "ANYDESK",
             IpOrCode = "123.456",
             Report = "Usuário sem acesso",
-            Service = "779 - TI - SOFTWARES E SISTEMAS",
+            Locality = "408 - ANTIGA SALA DA TECNOLOGIA",
+            Service = OracleTelephoneServiceOrderRules.OrderTypeLabel,
             PerformedService = "Acesso restabelecido",
             OracleSyncStatus = OracleServiceOrderSyncStatuses.Pending,
             OracleIntegrationKey = "SCMJF:test-call",

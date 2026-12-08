@@ -21,11 +21,11 @@ public sealed class PostCallFormViewModelTests
         var closed = false;
         var viewModel = CreateViewModel(facade, () => closed = true);
         viewModel.Registration = " 19033 ";
-        viewModel.Sector = " Tecnologia ";
+        viewModel.SelectedSector = "12 - TECNOLOGIA";
         viewModel.AttendanceType = AttendanceTypeOptions.Vnc;
         viewModel.IpOrCode = "172.18.2.6";
         viewModel.Report = "Sem acesso ao sistema";
-        viewModel.Service = "Acesso remoto";
+        viewModel.SelectedLocality = "408 - ANTIGA SALA DA TECNOLOGIA";
         viewModel.PerformedService = "Cache limpo e acesso validado";
 
         await viewModel.SaveCommand.ExecuteAsync(null);
@@ -35,6 +35,7 @@ public sealed class PostCallFormViewModelTests
         Assert.Equal(AttendanceTypeOptions.Vnc, saved.AttendanceType);
         Assert.Equal("172.18.2.6", saved.IpOrCode);
         Assert.Equal("Sem acesso ao sistema", saved.Report);
+        Assert.Equal("408 - ANTIGA SALA DA TECNOLOGIA", saved.Locality);
         Assert.Null(viewModel.ErrorMessage);
     }
 
@@ -52,11 +53,11 @@ public sealed class PostCallFormViewModelTests
         };
         var viewModel = CreateViewModel(facade, () => { });
         viewModel.Registration = "19033";
-        viewModel.Sector = "Tecnologia";
+        viewModel.SelectedSector = "12 - TECNOLOGIA";
         viewModel.AttendanceType = AttendanceTypeOptions.AnyDesk;
         viewModel.IpOrCode = "123-456";
         viewModel.Report = "Relato";
-        viewModel.Service = "Serviço";
+        viewModel.SelectedLocality = "408 - ANTIGA SALA DA TECNOLOGIA";
         viewModel.PerformedService = "Realizado";
 
         await viewModel.SaveCommand.ExecuteAsync(null);
@@ -87,15 +88,40 @@ public sealed class PostCallFormViewModelTests
             new PostCallFormOptions(
                 ["M046328 - DAVID CORREIA GOMES"],
                 ["12 - TECNOLOGIA DA INFORMACAO"],
-                ["779 - TI - SOFTWARES E SISTEMAS"]));
+                [new PostCallLocalityOption(408, "ANTIGA SALA DA TECNOLOGIA", 12)]));
 
         viewModel.SelectedRegistration = "M046328 - DAVID CORREIA GOMES";
         viewModel.SelectedSector = "12 - TECNOLOGIA DA INFORMACAO";
-        viewModel.SelectedService = "779 - TI - SOFTWARES E SISTEMAS";
+        viewModel.SelectedLocality = "408 - ANTIGA SALA DA TECNOLOGIA";
 
         Assert.Equal(viewModel.SelectedRegistration, viewModel.Registration);
         Assert.Equal(viewModel.SelectedSector, viewModel.Sector);
-        Assert.Equal(viewModel.SelectedService, viewModel.Service);
+        Assert.Equal(viewModel.SelectedLocality, viewModel.Locality);
+    }
+
+    [Fact]
+    public void LocalitiesAreFilteredBySelectedSectorAndClearedWhenSectorChanges()
+    {
+        var viewModel = CreateViewModel(
+            new FakeTelefoniaFacade(),
+            () => { },
+            new PostCallFormOptions(
+                [],
+                ["12 - TECNOLOGIA", "1 - ADMINISTRACAO"],
+                [
+                    new PostCallLocalityOption(408, "SALA DA TECNOLOGIA", 12),
+                    new PostCallLocalityOption(15, "RECEPCAO ADMINISTRATIVA", 1)
+                ]));
+
+        viewModel.SelectedSector = "12 - TECNOLOGIA";
+        viewModel.SelectedLocality = "408 - SALA DA TECNOLOGIA";
+
+        Assert.Equal(["408 - SALA DA TECNOLOGIA"], viewModel.LocalitySuggestions);
+
+        viewModel.SelectedSector = "1 - ADMINISTRACAO";
+
+        Assert.Empty(viewModel.Locality);
+        Assert.Equal(["15 - RECEPCAO ADMINISTRATIVA"], viewModel.LocalitySuggestions);
     }
 
     [Fact]
@@ -131,7 +157,10 @@ public sealed class PostCallFormViewModelTests
             "Recebida",
             new DateTime(2026, 12, 3, 10, 0, 0),
             new DateTime(2026, 12, 3, 10, 5, 0)),
-        options ?? new PostCallFormOptions([], [], []),
+        options ?? new PostCallFormOptions(
+            [],
+            ["12 - TECNOLOGIA"],
+            [new PostCallLocalityOption(408, "ANTIGA SALA DA TECNOLOGIA", 12)]),
         facade,
         close);
 }

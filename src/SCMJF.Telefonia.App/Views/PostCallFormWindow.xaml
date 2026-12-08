@@ -146,13 +146,13 @@
                  VerticalScrollBarVisibility="Auto" Margin="0,0,0,14"
                  Text="{Binding Report, UpdateSourceTrigger=PropertyChanged}" />
 
-        <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Serviço *" />
+        <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Localidade do setor *" />
         <ComboBox IsEditable="True" IsTextSearchEnabled="False" StaysOpenOnEdit="True"
                   MaxDropDownHeight="220" PreviewTextInput="OnCatalogComboBoxPreviewTextInput"
                   PreviewKeyDown="OnCatalogComboBoxPreviewKeyDown"
-                  ItemsSource="{Binding ServiceSuggestions}"
-                  SelectedItem="{Binding SelectedService, Mode=TwoWay}" Margin="0,0,0,14"
-                  Text="{Binding Service, UpdateSourceTrigger=PropertyChanged}" />
+                  ItemsSource="{Binding LocalitySuggestions}"
+                  SelectedItem="{Binding SelectedLocality, Mode=TwoWay}" Margin="0,0,0,14"
+                  Text="{Binding Locality, UpdateSourceTrigger=PropertyChanged}" />
 
         <TextBlock Style="{StaticResource PostCallLabelStyle}" Text="Serviço realizado *" />
         <TextBox MinHeight="100" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap"

@@ -14,6 +14,8 @@ public sealed class OracleServiceOrderWriterTests
         Assert.Contains("ds_observacao", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("ds_servico_geral", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("cd_tipo_os", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("cd_localidade", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(":locality_code", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("479", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("'C'", sql, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("cd_os_integra", sql, StringComparison.OrdinalIgnoreCase);
@@ -30,6 +32,7 @@ public sealed class OracleServiceOrderWriterTests
         Assert.Contains("cd_os", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("cd_func", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("cd_servico", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("1455", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("hr_inicio", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("hr_final", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("vl_tempo_gasto", sql, StringComparison.OrdinalIgnoreCase);
@@ -42,9 +45,20 @@ public sealed class OracleServiceOrderWriterTests
     public void ExistingOrderLookupMatchesOrderAndChildWithoutIntegrationColumn()
     {
         Assert.Contains("join dbamv.itsolicitacao_os", OracleServiceOrderWriter.ExistingOrderSql, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("item.cd_servico = :service_code", OracleServiceOrderWriter.ExistingOrderSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("os.cd_localidade = :locality_code", OracleServiceOrderWriter.ExistingOrderSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("item.cd_servico = 1455", OracleServiceOrderWriter.ExistingOrderSql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("rownum = 1", OracleServiceOrderWriter.ExistingOrderSql, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("cd_os_integra", OracleServiceOrderWriter.ExistingOrderSql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ReferenceValidationRequiresLocalityToBelongToSelectedSector()
+    {
+        var sql = OracleServiceOrderWriter.ValidateReferencesSql;
+
+        Assert.Contains("localidade.cd_localidade = :locality_code", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("localidade.cd_setor = setor.cd_setor", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("servico.cd_servico = 1455", sql, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -60,7 +74,7 @@ public sealed class OracleServiceOrderWriterTests
 
     [Theory]
     [InlineData("12 - TECNOLOGIA", 12)]
-    [InlineData("779 - TI - SOFTWARES E SISTEMAS", 779)]
+    [InlineData("408 - ANTIGA SALA DA TECNOLOGIA", 408)]
     public void NumericCodesAreParsedFromCatalogLabels(string value, int expected)
         => Assert.Equal(expected, OracleServiceOrderSynchronizer.ParseNumericCode(value, "teste"));
 

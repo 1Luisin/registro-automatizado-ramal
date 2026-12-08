@@ -32,6 +32,7 @@ public sealed class OracleServiceOrderSyncMigrationTests
         Assert.Null(record.OracleIntegrationKey);
         Assert.Null(record.OracleServiceOrderId);
         Assert.Null(record.OracleServiceItemId);
+        Assert.Empty(record.Locality);
     }
 
     private static async Task SeedLegacyRecordAsync(

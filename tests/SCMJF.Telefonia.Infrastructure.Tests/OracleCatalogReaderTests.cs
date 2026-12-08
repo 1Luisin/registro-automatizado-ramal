@@ -9,8 +9,7 @@ public sealed class OracleCatalogReaderTests
     {
         AssertReadOnlySelect(OracleCatalogReader.RegistrationsSql, "dbasgu.usuarios");
         AssertReadOnlySelect(OracleCatalogReader.SectorsSql, "dbamv.setor");
-        AssertReadOnlySelect(OracleCatalogReader.ServicesSql, "dbamv.manu_serv");
-        Assert.Contains("dbamv.ofi_serv", OracleCatalogReader.ServicesSql, StringComparison.OrdinalIgnoreCase);
+        AssertReadOnlySelect(OracleCatalogReader.LocalitiesSql, "dbamv.localidade");
     }
 
     [Fact]
@@ -22,13 +21,12 @@ public sealed class OracleCatalogReaderTests
     }
 
     [Fact]
-    public void ServiceQueryReturnsOnlyTiServicesForConfiguredOffice()
+    public void LocalityQueryReturnsCodeDescriptionAndSectorRelationship()
     {
-        Assert.Contains(":office_code", OracleCatalogReader.ServicesSql, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(
-            "upper(trim(servico.nm_servico)) like 'TI -%'",
-            OracleCatalogReader.ServicesSql,
-            StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("cd_localidade", OracleCatalogReader.LocalitiesSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ds_localidade", OracleCatalogReader.LocalitiesSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("cd_setor", OracleCatalogReader.LocalitiesSql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(":office_code", OracleCatalogReader.LocalitiesSql, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void AssertReadOnlySelect(string sql, string expectedTable)

@@ -78,7 +78,10 @@ public sealed class ActiveCallsViewBindingTests
                         Guid.NewGuid(), "Arthur", "2197", "STJF-2199", "Yealink",
                         "Recebida", new DateTime(2026, 12, 3, 10, 0, 0),
                         new DateTime(2026, 12, 3, 10, 5, 0)),
-                    new PostCallFormOptions(["19033"], ["Tecnologia"], ["Suporte"]),
+                    new PostCallFormOptions(
+                        ["19033"],
+                        ["12 - Tecnologia"],
+                        [new PostCallLocalityOption(408, "Sala da Tecnologia", 12)]),
                     new FakeTelefoniaFacade(),
                     () => { });
                 var postCallWindow = new PostCallFormWindow { DataContext = postCallViewModel };

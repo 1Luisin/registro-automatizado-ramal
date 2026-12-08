@@ -358,7 +358,7 @@
                 <TextBlock Style="{StaticResource SettingsCardTitleStyle}"
                            Text="Integração Oracle MV" />
                 <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11"
-                           Text="Matrículas, setores e serviços de TI da oficina no MV" />
+                           Text="Matrículas, setores e localidades do MV" />
               </StackPanel>
               <CheckBox Grid.Column="2" VerticalAlignment="Center"
                         IsChecked="{Binding OracleCatalogEnabled}"
