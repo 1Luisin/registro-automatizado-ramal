@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using SCMJF.Telefonia.App.Behaviors;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.ViewModels;
 using Forms = System.Windows.Forms;
@@ -213,7 +214,7 @@ public partial class MainWindow : Window
         if (lifecycleAction == MainWindowLifecycleAction.Hide)
         {
             e.Cancel = true;
-            Hide();
+            _ = WindowMotion.HideAsync(this);
         }
     }
 }

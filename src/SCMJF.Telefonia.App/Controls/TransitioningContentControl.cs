@@ -89,26 +89,39 @@ public sealed class TransitioningContentControl : ContentControl
             return;
         }
 
-        var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var currentTranslate = EnsureTranslateTransform(_currentPresenter);
+        var entryEasing = new ExponentialEase
+        {
+            Exponent = 5,
+            EasingMode = EasingMode.EaseOut
+        };
+        var currentScale = EnsureScaleTransform(_currentPresenter);
         _currentPresenter.Opacity = 1;
-        currentTranslate.X = 0;
+        currentScale.ScaleX = 1;
+        currentScale.ScaleY = 1;
         _currentPresenter.BeginAnimation(
             OpacityProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = easing });
-        currentTranslate.BeginAnimation(
-            TranslateTransform.XProperty,
-            new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(210)) { EasingFunction = easing });
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = entryEasing });
+        currentScale.BeginAnimation(
+            ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = entryEasing });
+        currentScale.BeginAnimation(
+            ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = entryEasing });
 
         if (_previousPresenter is null || PreviousContent is null)
         {
             return;
         }
 
-        var previousTranslate = EnsureTranslateTransform(_previousPresenter);
-        var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(115))
+        var exitEasing = new ExponentialEase
         {
-            EasingFunction = easing
+            Exponent = 3,
+            EasingMode = EasingMode.EaseIn
+        };
+        var previousScale = EnsureScaleTransform(_previousPresenter);
+        var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(150))
+        {
+            EasingFunction = exitEasing
         };
         fadeOut.Completed += (_, _) =>
         {
@@ -118,20 +131,24 @@ public sealed class TransitioningContentControl : ContentControl
             }
         };
         _previousPresenter.BeginAnimation(OpacityProperty, fadeOut);
-        previousTranslate.BeginAnimation(
-            TranslateTransform.XProperty,
-            new DoubleAnimation(0, -8, TimeSpan.FromMilliseconds(115)) { EasingFunction = easing });
+        previousScale.BeginAnimation(
+            ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(1, 0.97, TimeSpan.FromMilliseconds(150)) { EasingFunction = exitEasing });
+        previousScale.BeginAnimation(
+            ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(1, 0.97, TimeSpan.FromMilliseconds(150)) { EasingFunction = exitEasing });
     }
 
-    private static TranslateTransform EnsureTranslateTransform(UIElement element)
+    private static ScaleTransform EnsureScaleTransform(FrameworkElement element)
     {
-        if (element.RenderTransform is TranslateTransform translate)
+        if (element.RenderTransform is ScaleTransform scale)
         {
-            return translate;
+            return scale;
         }
 
-        translate = new TranslateTransform();
-        element.RenderTransform = translate;
-        return translate;
+        element.RenderTransformOrigin = new Point(0.5, 0.5);
+        scale = new ScaleTransform();
+        element.RenderTransform = scale;
+        return scale;
     }
 }

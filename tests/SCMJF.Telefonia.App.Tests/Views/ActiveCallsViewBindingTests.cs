@@ -99,6 +99,7 @@ public sealed class ActiveCallsViewBindingTests
                 AssertSmoothScrollingResources(application);
                 AssertSubtleBorders(application);
                 AssertNavigationSelectionHasNoWhiteRail(application);
+                AssertFluentWindowMotion();
                 AssertPopupCompactLayout();
                 AssertNativeCloseHidesWindow();
             }
@@ -131,9 +132,7 @@ public sealed class ActiveCallsViewBindingTests
             Assert.True(WindowMotion.GetIsEnabled(window));
 
             window.Close();
-            window.Dispatcher.Invoke(
-                () => { },
-                System.Windows.Threading.DispatcherPriority.Background);
+            PumpDispatcher(TimeSpan.FromMilliseconds(220));
 
             Assert.False(window.IsVisible);
             Assert.False(closed);
@@ -149,6 +148,49 @@ public sealed class ActiveCallsViewBindingTests
         finally
         {
             window.PrepareForApplicationExit();
+            window.Close();
+            PumpDispatcher(TimeSpan.FromMilliseconds(220));
+        }
+
+        Assert.True(closed);
+    }
+
+    private static void AssertFluentWindowMotion()
+    {
+        var content = new Border();
+        var window = new Window
+        {
+            Content = content,
+            Width = 360,
+            Height = 240,
+            ShowActivated = false,
+            ShowInTaskbar = false
+        };
+        WindowMotion.SetIsEnabled(window, true);
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+
+        window.Show();
+        window.Dispatcher.Invoke(
+            () => { },
+            System.Windows.Threading.DispatcherPriority.Loaded);
+        Assert.True(WindowMotion.GetIsEnabled(window));
+
+        if (SystemParameters.ClientAreaAnimation)
+        {
+            var scale = Assert.IsType<System.Windows.Media.ScaleTransform>(content.RenderTransform);
+            PumpDispatcher(TimeSpan.FromMilliseconds(240));
+            Assert.Equal(1, window.Opacity, 2);
+            Assert.Equal(1, scale.ScaleX, 2);
+            Assert.Equal(1, scale.ScaleY, 2);
+
+            window.Close();
+            Assert.True(window.IsVisible);
+            Assert.False(closed);
+            PumpDispatcher(TimeSpan.FromMilliseconds(190));
+        }
+        else
+        {
             window.Close();
         }
 
@@ -167,6 +209,24 @@ public sealed class ActiveCallsViewBindingTests
         Assert.True(root.SnapsToDevicePixels);
         Assert.Equal(WindowStartupLocation.Manual, window.WindowStartupLocation);
         Assert.False(window.ShowInTaskbar);
+        Assert.True(WindowMotion.GetIsEnabled(window));
+    }
+
+    private static void PumpDispatcher(TimeSpan duration)
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        var timer = new System.Windows.Threading.DispatcherTimer(
+            System.Windows.Threading.DispatcherPriority.Background)
+        {
+            Interval = duration
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            frame.Continue = false;
+        };
+        timer.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
     }
 
     private static void AssertIconGlyphRendering(Application application)
@@ -362,6 +422,7 @@ public sealed class ActiveCallsViewBindingTests
         finally
         {
             window.Close();
+            PumpDispatcher(TimeSpan.FromMilliseconds(190));
         }
     }
 

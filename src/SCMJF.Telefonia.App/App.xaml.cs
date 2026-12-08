@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Serilog;
 using Serilog.Events;
+using SCMJF.Telefonia.App.Behaviors;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.ViewModels;
 using SCMJF.Telefonia.Core.Abstractions;
@@ -244,7 +245,7 @@ public partial class App : Application
             if (MainWindow is MainWindow mainWindow)
             {
                 mainWindow.PrepareForApplicationExit();
-                mainWindow.Hide();
+                await WindowMotion.HideAsync(mainWindow);
             }
 
             _popupManager?.Dispose();
