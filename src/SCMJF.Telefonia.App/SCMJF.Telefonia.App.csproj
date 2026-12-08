@@ -18,7 +18,8 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- A imagem ReadyToRun do SDK .NET 10 provoca fail-fast do coreclr neste app WPF. -->
+    <PublishReadyToRun>false</PublishReadyToRun>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\SCMJF.Telefonia.ico" />
