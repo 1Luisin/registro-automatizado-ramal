@@ -33,6 +33,7 @@
     </Style>
   </Window.Resources>
 
+  <Border Style="{StaticResource AppWindowFrameStyle}">
   <Grid Background="{DynamicResource AppBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="34" />
@@ -350,4 +351,5 @@
       </Button>
     </Border>
   </Grid>
+  </Border>
 </Window>

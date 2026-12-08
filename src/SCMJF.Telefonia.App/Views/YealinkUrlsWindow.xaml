@@ -13,6 +13,7 @@
                         CornerRadius="0" GlassFrameThickness="0"
                         UseAeroCaptionButtons="False" />
   </shell:WindowChrome.WindowChrome>
+  <Border Style="{StaticResource AppWindowFrameStyle}">
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="34" />
@@ -152,4 +153,5 @@
       </Grid>
     </Border>
   </Grid>
+  </Border>
 </Window>

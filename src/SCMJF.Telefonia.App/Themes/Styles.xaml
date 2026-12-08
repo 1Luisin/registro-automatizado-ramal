@@ -27,6 +27,13 @@
     <Setter Property="ShowInTaskbar" Value="False" />
   </Style>
 
+  <Style x:Key="AppWindowFrameStyle" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+  </Style>
+
   <Style TargetType="UserControl">
     <Setter Property="FontFamily" Value="Segoe UI" />
     <Setter Property="FontSize" Value="14" />

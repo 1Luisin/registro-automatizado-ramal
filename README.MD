@@ -126,6 +126,17 @@ Por padrão, os artefatos de execução ficam fora de `Program Files`:
 
 Atualizar ou desinstalar o aplicativo não deve remover esses diretórios. A restauração pela interface valida e prepara o backup, encerra o aplicativo e aplica a troca no próximo início, antes de abrir o SQLite. Para manutenção manual, feche pelo comando **Sair** da bandeja e mantenha um backup válido.
 
+## Personalizar o toque de chamada
+
+Em **Configurações → Windows e notificações → Toque da chamada**, use **Escolher**
+para selecionar um arquivo MP3, WAV, WMA, M4A ou AAC. O botão **Testar som** permite
+ouvir a faixa antes de salvar. O toque é reproduzido somente enquanto a chamada está
+tocando e é interrompido quando ela é atendida, encerrada ou quando o pop-up é fechado.
+
+O aplicativo mantém apenas o caminho local do arquivo. Se ele for movido, excluído ou
+não puder ser reproduzido, o som padrão do Windows é usado automaticamente. Use
+**Usar padrão** para remover a seleção personalizada.
+
 ## Configurar o Yealink
 
 1. Cadastre o telefone no SCMJF Telefonia, confirme MAC, IP, ramal e comandos.

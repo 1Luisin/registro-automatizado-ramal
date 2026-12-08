@@ -18,6 +18,7 @@ namespace SCMJF.Telefonia.App.ViewModels;
 public partial class SettingsViewModel : OperationPageViewModel
 {
     private const string ListenerTokenKey = "listener/token";
+    private static readonly Guid SoundPreviewId = new("A7EFB13F-3029-4233-ACAE-449F9208B2FB");
     private readonly ISettingsStore _settingsStore;
     private readonly ISecretStore _secretStore;
     private readonly IWindowsStartupService _startup;
@@ -26,6 +27,7 @@ public partial class SettingsViewModel : OperationPageViewModel
     private readonly ListenerConfigurationCoordinator _listenerConfiguration;
     private readonly ThemeService _themeService;
     private readonly IOracleCatalogReader _oracleCatalogReader;
+    private readonly IIncomingCallSoundPlayer _soundPlayer;
 
     [ObservableProperty] private string _listenAddress = "0.0.0.0";
     [ObservableProperty] private int _port = 8088;
@@ -34,6 +36,9 @@ public partial class SettingsViewModel : OperationPageViewModel
     [ObservableProperty] private bool _startMinimized;
     [ObservableProperty] private bool _minimizeToTray = true;
     [ObservableProperty] private bool _popupSoundEnabled = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCustomPopupSound))]
+    private string _popupSoundPath = string.Empty;
     [ObservableProperty] private int _popupDurationSeconds;
     [ObservableProperty] private string _theme = "System";
     [ObservableProperty] private bool _requireToken;
@@ -60,7 +65,8 @@ public partial class SettingsViewModel : OperationPageViewModel
         ApplicationPaths paths,
         ListenerConfigurationCoordinator listenerConfiguration,
         ThemeService themeService,
-        IOracleCatalogReader oracleCatalogReader)
+        IOracleCatalogReader oracleCatalogReader,
+        IIncomingCallSoundPlayer soundPlayer)
     {
         _settingsStore = settingsStore;
         _secretStore = secretStore;
@@ -70,12 +76,14 @@ public partial class SettingsViewModel : OperationPageViewModel
         _listenerConfiguration = listenerConfiguration;
         _themeService = themeService;
         _oracleCatalogReader = oracleCatalogReader;
+        _soundPlayer = soundPlayer;
         LoadValues(settingsStore.Current);
     }
 
     public override string Title => "Configurações";
     public IReadOnlyList<string> Themes { get; } = ["System", "Claro", "Escuro"];
     public IReadOnlyList<string> DurationFormats { get; } = ["hh:mm:ss", "compacto"];
+    public bool HasCustomPopupSound => !string.IsNullOrWhiteSpace(PopupSoundPath);
 
     public override Task RefreshAsync(CancellationToken cancellationToken = default) => RunBusyAsync(async () =>
     {
@@ -127,6 +135,7 @@ public partial class SettingsViewModel : OperationPageViewModel
             StartMinimized = StartMinimized,
             MinimizeToTray = MinimizeToTray,
             PopupSoundEnabled = PopupSoundEnabled,
+            PopupSoundPath = PopupSoundPath.Trim(),
             PopupDurationSeconds = PopupDurationSeconds,
             Theme = Theme,
             RequireToken = RequireToken,
@@ -160,6 +169,55 @@ public partial class SettingsViewModel : OperationPageViewModel
         OraclePasswordConfigured = hasOraclePassword;
         StatusMessage = "Configurações salvas. O receptor e os catálogos foram atualizados.";
     });
+
+    [RelayCommand]
+    private void ChoosePopupSound()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Escolher toque de chamada",
+            Filter = "Arquivos de áudio|*.mp3;*.wav;*.wma;*.m4a;*.aac|MP3|*.mp3|WAV|*.wav|Todos os arquivos|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (File.Exists(PopupSoundPath))
+        {
+            dialog.InitialDirectory = Path.GetDirectoryName(PopupSoundPath);
+            dialog.FileName = Path.GetFileName(PopupSoundPath);
+        }
+
+        if (dialog.ShowDialog() == true)
+        {
+            if (!TelefoniaSettings.IsSupportedPopupSound(dialog.FileName))
+            {
+                ErrorMessage = "Escolha um arquivo MP3, WAV, WMA, M4A ou AAC.";
+                return;
+            }
+
+            PopupSoundPath = dialog.FileName;
+            ErrorMessage = null;
+            StatusMessage = "Toque selecionado. Use Testar som e depois salve as configurações.";
+        }
+    }
+
+    [RelayCommand]
+    private void TestPopupSound()
+    {
+        ErrorMessage = null;
+        var playback = _soundPlayer.Play(SoundPreviewId, PopupSoundPath);
+        StatusMessage = playback == IncomingCallSoundPlayback.Fallback
+            ? "O arquivo não pôde ser reproduzido; foi usado o som padrão."
+            : "Prévia do toque reproduzida.";
+    }
+
+    [RelayCommand]
+    private void UseDefaultPopupSound()
+    {
+        _soundPlayer.StopPlayback(SoundPreviewId);
+        PopupSoundPath = string.Empty;
+        ErrorMessage = null;
+        StatusMessage = "O som padrão do Windows será usado nas próximas chamadas.";
+    }
 
     [RelayCommand]
     private Task TestOracleCatalogAsync() => RunBusyAsync(async () =>
@@ -321,6 +379,7 @@ public partial class SettingsViewModel : OperationPageViewModel
         StartMinimized = settings.StartMinimized;
         MinimizeToTray = settings.MinimizeToTray;
         PopupSoundEnabled = settings.PopupSoundEnabled;
+        PopupSoundPath = settings.PopupSoundPath ?? string.Empty;
         PopupDurationSeconds = settings.PopupDurationSeconds;
         Theme = settings.Theme;
         RequireToken = settings.RequireToken;

@@ -15,6 +15,7 @@ public sealed class JsonSettingsStoreTests
             ReceiverAddress = "172.18.2.6",
             RequireToken = true,
             ReceiverTokenConfigured = true,
+            PopupSoundPath = Path.Combine(temporary.Paths.RootDirectory, "toque.mp3"),
             CorrelationWindowHours = 24,
             BackupRetentionDays = 14,
             Theme = "Escuro",
@@ -44,6 +45,7 @@ public sealed class JsonSettingsStoreTests
         Assert.Equal(14, loaded.BackupRetentionDays);
         Assert.True(loaded.RequireToken);
         Assert.True(loaded.ReceiverTokenConfigured);
+        Assert.Equal(settings.PopupSoundPath, loaded.PopupSoundPath);
         Assert.Equal("Escuro", loaded.Theme);
         Assert.Equal("compacto", loaded.DurationFormat);
         Assert.True(loaded.OracleCatalogEnabled);
@@ -59,6 +61,37 @@ public sealed class JsonSettingsStoreTests
         Assert.DoesNotContain("\"senha\"", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\"secret\"", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\"token\":", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("toque.mp3")]
+    [InlineData("toque.WAV")]
+    [InlineData("toque.wma")]
+    [InlineData("toque.m4a")]
+    [InlineData("toque.aac")]
+    public void SupportedPopupSoundFormatsAreAccepted(string fileName)
+    {
+        var settings = new TelefoniaSettings
+        {
+            PopupSoundPath = Path.GetFullPath(fileName)
+        };
+
+        settings.Validate();
+        Assert.True(TelefoniaSettings.IsSupportedPopupSound(settings.PopupSoundPath));
+    }
+
+    [Theory]
+    [InlineData("toque.ogg")]
+    [InlineData("toque.txt")]
+    [InlineData("toque")]
+    public void UnsupportedPopupSoundFormatsAreRejected(string fileName)
+    {
+        var settings = new TelefoniaSettings
+        {
+            PopupSoundPath = Path.GetFullPath(fileName)
+        };
+
+        Assert.Throws<InvalidOperationException>(settings.Validate);
     }
 
     [Fact]

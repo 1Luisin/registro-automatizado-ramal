@@ -376,6 +376,7 @@ public partial class App : Application
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
         services.AddSingleton<TrayIconService>();
+        services.AddSingleton<IIncomingCallSoundPlayer, IncomingCallSoundPlayer>();
         services.AddSingleton<IncomingCallPopupManager>();
         services.AddSingleton<PostCallPopupManager>();
         services.AddSingleton<ThemeService>();

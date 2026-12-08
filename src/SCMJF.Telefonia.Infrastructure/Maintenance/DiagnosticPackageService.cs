@@ -82,6 +82,7 @@ file static class SettingsDiagnosticExtensions
         value.StartMinimized,
         value.MinimizeToTray,
         value.PopupSoundEnabled,
+        CustomPopupSoundConfigured = !string.IsNullOrWhiteSpace(value.PopupSoundPath),
         value.PopupDurationSeconds,
         value.Theme,
         value.RequireToken,

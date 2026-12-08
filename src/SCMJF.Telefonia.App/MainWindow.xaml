@@ -14,6 +14,7 @@
                         CornerRadius="0" GlassFrameThickness="0"
                         UseAeroCaptionButtons="False" />
   </shell:WindowChrome.WindowChrome>
+  <Border Style="{StaticResource AppWindowFrameStyle}">
   <Grid Background="{DynamicResource AppBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="34" />
@@ -197,4 +198,5 @@
     </Grid>
     </Grid>
   </Grid>
+  </Border>
 </Window>

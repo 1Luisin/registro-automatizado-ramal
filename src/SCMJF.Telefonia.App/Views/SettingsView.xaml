@@ -202,6 +202,39 @@
             </StackPanel>
             <CheckBox IsChecked="{Binding PopupSoundEnabled}" Content="Reproduzir _som ao receber chamada" />
             <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Margin="0,14,0,6"
+                       Text="Toque da chamada" />
+            <Grid IsEnabled="{Binding PopupSoundEnabled}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBox IsReadOnly="True" Text="{Binding PopupSoundPath}"
+                       ToolTip="{Binding PopupSoundPath}" />
+              <Button Grid.Column="2" Command="{Binding ChoosePopupSoundCommand}"
+                      MinWidth="112" ToolTip="Escolher arquivo de áudio">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8B7;" Margin="0,0,7,0" />
+                  <AccessText Text="_Escolher" />
+                </StackPanel>
+              </Button>
+            </Grid>
+            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Margin="0,6,0,0"
+                       Text="Deixe vazio para usar o som padrão. Compatível com MP3, WAV, WMA, M4A e AAC." />
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                        IsEnabled="{Binding PopupSoundEnabled}">
+              <Button Command="{Binding TestPopupSoundCommand}" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE768;" Margin="0,0,7,0" />
+                  <AccessText Text="_Testar som" />
+                </StackPanel>
+              </Button>
+              <Button Command="{Binding UseDefaultPopupSoundCommand}"
+                      IsEnabled="{Binding HasCustomPopupSound}">
+                <AccessText Text="Usar _padrão" />
+              </Button>
+            </StackPanel>
+            <TextBlock Style="{StaticResource SettingsFieldLabelStyle}" Margin="0,14,0,6"
                        Text="Duração adicional do pop-up (segundos)" />
             <TextBox Text="{Binding PopupDurationSeconds, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="11" Margin="0,6,0,0"

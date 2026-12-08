@@ -2,6 +2,9 @@ namespace SCMJF.Telefonia.Infrastructure.Configuration;
 
 public sealed class TelefoniaSettings
 {
+    private static readonly HashSet<string> SupportedPopupSoundExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".wav", ".wma", ".m4a", ".aac" };
+
     public string ListenAddress { get; set; } = "0.0.0.0";
     public int Port { get; set; } = 8088;
     public string ReceiverAddress { get; set; } = "172.18.2.6";
@@ -9,6 +12,7 @@ public sealed class TelefoniaSettings
     public bool StartMinimized { get; set; }
     public bool MinimizeToTray { get; set; } = true;
     public bool PopupSoundEnabled { get; set; } = true;
+    public string PopupSoundPath { get; set; } = string.Empty;
     public int PopupDurationSeconds { get; set; }
     public string Theme { get; set; } = "System";
     public bool RequireToken { get; set; }
@@ -28,6 +32,10 @@ public sealed class TelefoniaSettings
 
     public Uri GetPublicBaseUri()
         => new($"http://{ReceiverAddress}:{Port}/api/telefonia/evento", UriKind.Absolute);
+
+    public static bool IsSupportedPopupSound(string path)
+        => !string.IsNullOrWhiteSpace(path) &&
+           SupportedPopupSoundExtensions.Contains(Path.GetExtension(path));
 
     public void Validate()
     {
@@ -55,6 +63,15 @@ public sealed class TelefoniaSettings
         if (PopupDurationSeconds is < 0 or > 3600)
         {
             throw new InvalidOperationException("A duração do pop-up deve ficar entre 0 e 3600 segundos.");
+        }
+
+        var popupSoundPath = PopupSoundPath?.Trim() ?? string.Empty;
+        if (popupSoundPath.Length > 1024 ||
+            (!string.IsNullOrWhiteSpace(popupSoundPath) &&
+             (!Path.IsPathFullyQualified(popupSoundPath) || !IsSupportedPopupSound(popupSoundPath))))
+        {
+            throw new InvalidOperationException(
+                "O toque personalizado deve ser um arquivo MP3, WAV, WMA, M4A ou AAC em um caminho local válido.");
         }
 
         if (LogRetentionDays is < 1 or > 3650 || BackupRetentionDays is < 1 or > 3650)

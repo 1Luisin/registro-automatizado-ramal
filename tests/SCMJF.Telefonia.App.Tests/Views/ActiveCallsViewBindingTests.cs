@@ -156,10 +156,12 @@ public sealed class ActiveCallsViewBindingTests
         Window window,
         System.Windows.Media.Brush expectedBackground)
     {
-        var root = Assert.IsType<Grid>(window.Content);
+        var root = Assert.IsType<Border>(window.Content);
 
         Assert.Same(expectedBackground, window.Background);
         Assert.Same(expectedBackground, root.Background);
+        Assert.Equal(new Thickness(1), root.BorderThickness);
+        Assert.True(root.SnapsToDevicePixels);
         Assert.Equal(WindowStartupLocation.Manual, window.WindowStartupLocation);
         Assert.False(window.ShowInTaskbar);
     }
@@ -339,6 +341,10 @@ public sealed class ActiveCallsViewBindingTests
             Assert.False(window.ShowInTaskbar);
             Assert.True(viewModel.IsCompact);
             Assert.Equal(360, window.Width);
+            var frame = Assert.IsType<Border>(window.FindName("PopupFrame"));
+            Assert.Equal(new Thickness(1), frame.BorderThickness);
+            Assert.Equal(new CornerRadius(14), frame.CornerRadius);
+            Assert.True(frame.SnapsToDevicePixels);
             Assert.Equal(Visibility.Visible, Assert.IsType<Grid>(window.FindName("CompactLayout")).Visibility);
             Assert.Equal(Visibility.Collapsed, Assert.IsType<Grid>(window.FindName("ExpandedLayout")).Visibility);
 

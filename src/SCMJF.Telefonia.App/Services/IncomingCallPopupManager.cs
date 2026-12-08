@@ -1,4 +1,3 @@
-using System.Media;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
@@ -15,6 +14,7 @@ public sealed class IncomingCallPopupManager : IDisposable
     private readonly ITelefoniaFacade _facade;
     private readonly IYealinkCommandService _commands;
     private readonly ISettingsStore _settings;
+    private readonly IIncomingCallSoundPlayer _soundPlayer;
     private readonly MainWindow _mainWindow;
     private readonly ILogger<IncomingCallPopupManager> _logger;
     private readonly Dictionary<Guid, PopupEntry> _popups = [];
@@ -30,12 +30,14 @@ public sealed class IncomingCallPopupManager : IDisposable
         ITelefoniaFacade facade,
         IYealinkCommandService commands,
         ISettingsStore settings,
+        IIncomingCallSoundPlayer soundPlayer,
         MainWindow mainWindow,
         ILogger<IncomingCallPopupManager> logger)
     {
         _facade = facade;
         _commands = commands;
         _settings = settings;
+        _soundPlayer = soundPlayer;
         _mainWindow = mainWindow;
         _logger = logger;
         facade.IncomingCall += OnIncomingCall;
@@ -81,6 +83,7 @@ public sealed class IncomingCallPopupManager : IDisposable
             if (stage == PopupStage.Controllable)
             {
                 popup.AutoCloseCancellation.Cancel();
+                _soundPlayer.StopPlayback(call.Id);
             }
 
             var previousStage = _highestStageShown.GetValueOrDefault(call.Id);
@@ -318,6 +321,7 @@ public sealed class IncomingCallPopupManager : IDisposable
         _popups.Add(call.Id, entry);
         window.Closed += (_, _) =>
         {
+            _soundPlayer.StopPlayback(call.Id);
             if (_popups.Remove(call.Id, out var removed))
             {
                 removed.AutoCloseCancellation.Cancel();
@@ -329,9 +333,9 @@ public sealed class IncomingCallPopupManager : IDisposable
         window.Show();
         window.UpdateLayout();
         PositionPopups();
-        if (_settings.Current.PopupSoundEnabled)
+        if (_settings.Current.PopupSoundEnabled && GetPopupStage(call) == PopupStage.Ringing)
         {
-            SystemSounds.Asterisk.Play();
+            _soundPlayer.Play(call.Id, _settings.Current.PopupSoundPath);
         }
 
         var durationSeconds = _settings.Current.PopupDurationSeconds;
