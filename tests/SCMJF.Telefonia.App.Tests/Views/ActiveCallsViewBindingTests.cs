@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using SCMJF.Telefonia.App.Behaviors;
+using SCMJF.Telefonia.App.Controls;
 using SCMJF.Telefonia.App.Services;
 using SCMJF.Telefonia.App.Tests.Fakes;
 using SCMJF.Telefonia.App.ViewModels;
@@ -126,6 +127,8 @@ public sealed class ActiveCallsViewBindingTests
                 () => { },
                 System.Windows.Threading.DispatcherPriority.Loaded);
             var originalHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            Assert.IsType<TransitioningContentControl>(window.FindName("PageTransition"));
+            Assert.True(WindowMotion.GetIsEnabled(window));
 
             window.Close();
             window.Dispatcher.Invoke(
@@ -160,7 +163,7 @@ public sealed class ActiveCallsViewBindingTests
 
         Assert.Same(expectedBackground, window.Background);
         Assert.Same(expectedBackground, root.Background);
-        Assert.Equal(new Thickness(1), root.BorderThickness);
+        Assert.Equal(new Thickness(0), root.BorderThickness);
         Assert.True(root.SnapsToDevicePixels);
         Assert.Equal(WindowStartupLocation.Manual, window.WindowStartupLocation);
         Assert.False(window.ShowInTaskbar);

@@ -4,11 +4,14 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:controls="clr-namespace:SCMJF.Telefonia.App.Controls"
+        xmlns:behaviors="clr-namespace:SCMJF.Telefonia.App.Behaviors"
         mc:Ignorable="d"
         Title="SCMJF Telefonia" Icon="/SCMJF.Telefonia;component/Assets/SCMJF.Telefonia.ico"
         Width="1280" Height="700" MinWidth="1060" MinHeight="680"
         WindowStartupLocation="Manual" Closing="OnClosing"
-        WindowStyle="None">
+        WindowStyle="None"
+        behaviors:WindowMotion.IsEnabled="True">
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="34" ResizeBorderThickness="6"
                         CornerRadius="0" GlassFrameThickness="0"
@@ -194,7 +197,10 @@
         </Grid>
       </Border>
 
-      <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Margin="28,24" />
+      <controls:TransitioningContentControl x:Name="PageTransition"
+                                            Grid.Row="1"
+                                            Content="{Binding CurrentPage}"
+                                            Margin="28,24" />
     </Grid>
     </Grid>
   </Grid>

@@ -49,6 +49,7 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        NativeWindowAppearance.ApplyMainWindowShadow(new WindowInteropHelper(this).Handle);
         var workArea = GetCurrentMonitorWorkArea();
         ApplyBounds(WindowBoundsCalculator.CenterWithinWorkingArea(
             PreferredStartupSize,

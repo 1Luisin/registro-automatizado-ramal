@@ -137,6 +137,16 @@ O aplicativo mantém apenas o caminho local do arquivo. Se ele for movido, exclu
 não puder ser reproduzido, o som padrão do Windows é usado automaticamente. Use
 **Usar padrão** para remover a seleção personalizada.
 
+Durante qualquer chamada ativa — tocando, discando, em andamento ou em espera — o
+aplicativo mantém uma sessão nativa classificada como **Comunicações** no Windows.
+As demais sessões de áudio são temporariamente ajustadas para 50% do volume que
+tinham antes da ligação. O valor original é restaurado quando a última chamada
+termina, inclusive quando existem várias chamadas simultâneas.
+
+A interface utiliza transições curtas na abertura das janelas, troca de páginas e
+conteúdo das abas, além de resposta animada nos botões. Essas transições respeitam a
+configuração de acessibilidade do Windows para animações da área de trabalho.
+
 ## Configurar o Yealink
 
 1. Cadastre o telefone no SCMJF Telefonia, confirme MAC, IP, ramal e comandos.

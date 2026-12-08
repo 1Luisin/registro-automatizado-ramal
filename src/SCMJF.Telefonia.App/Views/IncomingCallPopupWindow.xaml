@@ -1,6 +1,7 @@
 <Window x:Class="SCMJF.Telefonia.App.Views.IncomingCallPopupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:behaviors="clr-namespace:SCMJF.Telefonia.App.Behaviors"
         Title="Chamada recebida - SCMJF Telefonia"
         Width="{Binding PopupWidth, FallbackValue=448}" MaxHeight="640"
         SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
@@ -9,6 +10,7 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         Foreground="{DynamicResource TextPrimaryBrush}"
         Loaded="OnLoaded" SizeChanged="OnSizeChanged"
+        behaviors:WindowMotion.IsEnabled="True"
         AutomationProperties.Name="Notificação de chamada telefônica">
   <Window.InputBindings>
     <KeyBinding Key="Escape" Command="{Binding CloseCommand}" />

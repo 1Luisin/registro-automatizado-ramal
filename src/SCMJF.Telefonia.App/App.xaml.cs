@@ -32,6 +32,7 @@ public partial class App : Application
     private TrayIconService? _tray;
     private IncomingCallPopupManager? _popupManager;
     private PostCallPopupManager? _postCallPopupManager;
+    private WindowsCallAudioActivityService? _callAudioActivityService;
     private int _exitRequested;
     private int _processResourcesReleased;
     private int _exitWatchdogStarted;
@@ -167,6 +168,7 @@ public partial class App : Application
             // perder INCOMING/ESTABLISHED durante a pequena janela de inicialização.
             _popupManager = _host.Services.GetRequiredService<IncomingCallPopupManager>();
             _postCallPopupManager = _host.Services.GetRequiredService<PostCallPopupManager>();
+            _callAudioActivityService = _host.Services.GetRequiredService<WindowsCallAudioActivityService>();
 
             await _host.StartAsync();
             var listener = _host.Services.GetRequiredService<ITelephonyListenerControl>();
@@ -247,6 +249,8 @@ public partial class App : Application
 
             _popupManager?.Dispose();
             _popupManager = null;
+            _callAudioActivityService?.Dispose();
+            _callAudioActivityService = null;
             _tray?.Dispose();
             _tray = null;
 
@@ -377,6 +381,8 @@ public partial class App : Application
         services.AddSingleton<MainWindow>();
         services.AddSingleton<TrayIconService>();
         services.AddSingleton<IIncomingCallSoundPlayer, IncomingCallSoundPlayer>();
+        services.AddSingleton<ICallAudioDuckingController, WindowsAudioDuckingController>();
+        services.AddSingleton<WindowsCallAudioActivityService>();
         services.AddSingleton<IncomingCallPopupManager>();
         services.AddSingleton<PostCallPopupManager>();
         services.AddSingleton<ThemeService>();
@@ -402,6 +408,8 @@ public partial class App : Application
     {
         _popupManager?.Dispose();
         _popupManager = null;
+        _callAudioActivityService?.Dispose();
+        _callAudioActivityService = null;
         _tray?.Dispose();
         _tray = null;
         StartExitWatchdog(e.ApplicationExitCode);
