@@ -161,6 +161,44 @@
                        FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="48"
                        AutomationProperties.LiveSetting="Assertive" />
 
+            <Border Margin="0,10,0,0" Padding="13" CornerRadius="9"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                    Visibility="{Binding IsTransferPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
+                  <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A7;"
+                             Foreground="{DynamicResource InstitutionalBlueBrush}" Margin="0,0,8,0" />
+                  <TextBlock FontWeight="SemiBold" Text="Transferência direta" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12" Margin="0,0,0,7"
+                           Text="Digite o ramal ou número de destino." />
+                <TextBox Text="{Binding TransferDestination, UpdateSourceTrigger=PropertyChanged}"
+                         MaxLength="32" InputMethod.IsInputMethodEnabled="False"
+                         AutomationProperties.Name="Número para transferência direta" />
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Button Grid.Column="0" Command="{Binding CancelDirectTransferCommand}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE711;" Margin="0,0,7,0" />
+                      <TextBlock Text="Cancelar" />
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="2" Style="{StaticResource PrimaryButtonStyle}"
+                          Command="{Binding ConfirmDirectTransferCommand}" IsDefault="True">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A7;" Margin="0,0,7,0" />
+                      <TextBlock Text="Transferir agora" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+
             <Grid Margin="0,10,0,0">
               <Grid.Style>
                 <Style TargetType="Grid">
@@ -255,6 +293,17 @@
               </Button>
             </Grid>
 
+            <Button Margin="0,10,0,0" Command="{Binding StartDirectTransferCommand}"
+                    IsEnabled="{Binding CanTransfer}"
+                    Visibility="{Binding CanTransfer, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    ToolTip="Transferir a chamada diretamente para outro ramal ou número"
+                    AutomationProperties.Name="Iniciar transferência direta">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A7;" Margin="0,0,8,0" />
+                <AccessText Text="_Transferência direta" />
+              </StackPanel>
+            </Button>
+
             <Button Margin="0,10,0,0" Command="{Binding OpenApplicationCommand}">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A7;" Margin="0,0,8,0" />
@@ -278,6 +327,7 @@
           </Style>
         </Grid.Style>
         <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
@@ -382,6 +432,19 @@
               </StackPanel>
             </Button>
           </Grid>
+        </Border>
+
+        <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0" Padding="14,10"
+                Visibility="{Binding CanTransfer, Converter={StaticResource BooleanToVisibilityConverter}}">
+          <Button Command="{Binding StartDirectTransferCommand}" IsEnabled="{Binding CanTransfer}"
+                  ToolTip="Transferir diretamente para outro ramal ou número"
+                  AutomationProperties.Name="Iniciar transferência direta">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource IconGlyphStyle}" Text="&#xE8A7;" Margin="0,0,7,0" />
+              <TextBlock Text="Transferência direta" />
+            </StackPanel>
+          </Button>
         </Border>
       </Grid>
       </Grid>

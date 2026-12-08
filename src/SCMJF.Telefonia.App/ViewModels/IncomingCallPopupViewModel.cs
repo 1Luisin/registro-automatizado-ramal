@@ -25,8 +25,11 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _canEnd;
     [ObservableProperty] private bool _canHold;
     [ObservableProperty] private bool _canResume;
+    [ObservableProperty] private bool _canTransfer;
     [ObservableProperty] private bool _canCompact;
     [ObservableProperty] private bool _isCompact;
+    [ObservableProperty] private bool _isTransferPanelOpen;
+    [ObservableProperty] private string _transferDestination = string.Empty;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _commandMessage;
     [ObservableProperty] private string? _errorMessage;
@@ -51,6 +54,7 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         _canEnd = call.CanEnd;
         _canHold = call.CanHold;
         _canResume = call.CanResume;
+        _canTransfer = CanTransferCall(call);
         _canCompact = ShouldUseCompactLayout(call);
         _isCompact = _canCompact;
         _ = UpdateTimerAsync(_cancellation.Token);
@@ -73,6 +77,61 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
 
     [RelayCommand(CanExecute = nameof(CanResumeCall))]
     private Task ResumeAsync() => SendAsync("UNHOLD", "Despausando chamada...");
+
+    [RelayCommand(CanExecute = nameof(CanStartDirectTransfer))]
+    private void StartDirectTransfer()
+    {
+        TransferDestination = string.Empty;
+        ErrorMessage = null;
+        CommandMessage = null;
+        IsTransferPanelOpen = true;
+        IsCompact = false;
+    }
+
+    [RelayCommand]
+    private void CancelDirectTransfer()
+    {
+        IsTransferPanelOpen = false;
+        TransferDestination = string.Empty;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanConfirmDirectTransfer))]
+    private async Task ConfirmDirectTransferAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+        CommandMessage = $"Transferindo para {TransferDestination}...";
+        try
+        {
+            var result = await _facade.TransferDirectAsync(
+                _call.DeviceId,
+                _call.Id,
+                TransferDestination);
+            if (!result.Succeeded)
+            {
+                ErrorMessage = result.Message;
+                CommandMessage = null;
+                return;
+            }
+
+            CommandMessage = result.Message;
+            IsTransferPanelOpen = false;
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = exception.Message;
+            CommandMessage = null;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     [RelayCommand]
     private void OpenApplication() => _openApplication();
@@ -100,6 +159,7 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         CanEnd = call.CanEnd;
         CanHold = call.CanHold;
         CanResume = call.CanResume;
+        CanTransfer = CanTransferCall(call);
         CanCompact = ShouldUseCompactLayout(call);
         if (!CanCompact)
         {
@@ -108,6 +168,12 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         else if (wasRinging)
         {
             IsCompact = true;
+        }
+
+        if (!CanTransfer)
+        {
+            IsTransferPanelOpen = false;
+            TransferDestination = string.Empty;
         }
     }
 
@@ -150,7 +216,15 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
     private bool CanEndCall() => CanEnd && !IsBusy;
     private bool CanHoldCall() => CanHold && !IsBusy;
     private bool CanResumeCall() => CanResume && !IsBusy;
+    private bool CanStartDirectTransfer() => CanTransfer && !IsBusy;
+    private bool CanConfirmDirectTransfer() =>
+        CanTransfer &&
+        !IsBusy &&
+        TransferDestination.Length is >= 1 and <= 32 &&
+        TransferDestination.All(char.IsAsciiDigit);
     private bool CanCompactPopup() => CanCompact;
+
+    private static bool CanTransferCall(ActiveCallItem call) => call.CanHold || call.CanResume;
 
     private static bool ShouldUseCompactLayout(ActiveCallItem call) =>
         !call.CanAnswer &&
@@ -162,8 +236,25 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
     partial void OnCanEndChanged(bool value) => EndCommand.NotifyCanExecuteChanged();
     partial void OnCanHoldChanged(bool value) => HoldCommand.NotifyCanExecuteChanged();
     partial void OnCanResumeChanged(bool value) => ResumeCommand.NotifyCanExecuteChanged();
+    partial void OnCanTransferChanged(bool value)
+    {
+        StartDirectTransferCommand.NotifyCanExecuteChanged();
+        ConfirmDirectTransferCommand.NotifyCanExecuteChanged();
+    }
     partial void OnCanCompactChanged(bool value) => CompactCommand.NotifyCanExecuteChanged();
     partial void OnIsCompactChanged(bool value) => OnPropertyChanged(nameof(PopupWidth));
+
+    partial void OnTransferDestinationChanged(string value)
+    {
+        var normalized = new string(value.Where(char.IsAsciiDigit).Take(32).ToArray());
+        if (!string.Equals(value, normalized, StringComparison.Ordinal))
+        {
+            TransferDestination = normalized;
+            return;
+        }
+
+        ConfirmDirectTransferCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnIsBusyChanged(bool value)
     {
@@ -172,6 +263,8 @@ public partial class IncomingCallPopupViewModel : ObservableObject, IDisposable
         EndCommand.NotifyCanExecuteChanged();
         HoldCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
+        StartDirectTransferCommand.NotifyCanExecuteChanged();
+        ConfirmDirectTransferCommand.NotifyCanExecuteChanged();
     }
 
     private async Task UpdateTimerAsync(CancellationToken cancellationToken)

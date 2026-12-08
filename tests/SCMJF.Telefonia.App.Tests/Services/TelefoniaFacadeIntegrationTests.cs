@@ -215,6 +215,62 @@ public sealed class TelefoniaFacadeIntegrationTests
     }
 
     [Fact]
+    public async Task DirectTransferSendsF1DestinationAndF1InOrder()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var call = await fixture.SeedCallAsync(
+            "real-transfer-call",
+            1,
+            CallStatus.InProgress,
+            new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero));
+
+        var result = await fixture.Facade.TransferDirectAsync(
+            fixture.Device.Id,
+            call.Id,
+            "2863",
+            cancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(
+            ["F1", "2", "8", "6", "3", "F1"],
+            fixture.CommandService.Requests.Select(request => request.CommandValue));
+        Assert.All(fixture.CommandService.Requests, request =>
+        {
+            Assert.Equal(fixture.Device.Id, request.DeviceId);
+            Assert.Equal(call.Id, request.CallId);
+            Assert.Equal(YealinkCommandType.DirectTransfer, request.CommandType);
+        });
+    }
+
+    [Theory]
+    [InlineData("SIM-transfer-call", "2863", "chamada real")]
+    [InlineData("real-transfer-call", "28A3", "1 a 32 números")]
+    public async Task DirectTransferRejectsUnsupportedCallOrDestination(
+        string physicalCallId,
+        string destination,
+        string expectedMessage)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await FacadeFixture.CreateAsync();
+        var call = await fixture.SeedCallAsync(
+            physicalCallId,
+            1,
+            CallStatus.InProgress,
+            new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero));
+
+        var result = await fixture.Facade.TransferDirectAsync(
+            fixture.Device.Id,
+            call.Id,
+            destination,
+            cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(expectedMessage, result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(fixture.CommandService.Requests);
+    }
+
+    [Fact]
     public async Task NewIncomingSimulationTerminatesPersistedSimulationBeforeCreatingAnother()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

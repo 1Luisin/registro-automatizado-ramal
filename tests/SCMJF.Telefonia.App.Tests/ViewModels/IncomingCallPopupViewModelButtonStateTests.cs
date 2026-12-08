@@ -17,6 +17,7 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
         Assert.False(viewModel.CanEnd);
         Assert.False(viewModel.CanHold);
         Assert.False(viewModel.CanResume);
+        Assert.False(viewModel.CanTransfer);
         Assert.False(viewModel.IsCompact);
         Assert.True(viewModel.AnswerCommand.CanExecute(null));
         Assert.False(viewModel.HoldCommand.CanExecute(null));
@@ -34,6 +35,7 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
         Assert.True(viewModel.CanEnd);
         Assert.True(viewModel.CanHold);
         Assert.False(viewModel.CanResume);
+        Assert.True(viewModel.CanTransfer);
         Assert.True(viewModel.HoldCommand.CanExecute(null));
         Assert.False(viewModel.ResumeCommand.CanExecute(null));
         Assert.Equal("Em andamento", viewModel.Status);
@@ -62,6 +64,7 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
 
         Assert.False(viewModel.CanHold);
         Assert.True(viewModel.CanResume);
+        Assert.True(viewModel.CanTransfer);
         Assert.False(viewModel.HoldCommand.CanExecute(null));
         Assert.True(viewModel.ResumeCommand.CanExecute(null));
         Assert.Equal("Em espera", viewModel.Status);
@@ -86,11 +89,60 @@ public sealed class IncomingCallPopupViewModelButtonStateTests
         Assert.False(viewModel.CanEnd);
         Assert.False(viewModel.CanHold);
         Assert.False(viewModel.CanResume);
+        Assert.False(viewModel.CanTransfer);
         Assert.False(viewModel.AnswerCommand.CanExecute(null));
         Assert.False(viewModel.RejectCommand.CanExecute(null));
         Assert.False(viewModel.EndCommand.CanExecute(null));
         Assert.False(viewModel.HoldCommand.CanExecute(null));
         Assert.False(viewModel.ResumeCommand.CanExecute(null));
+        Assert.False(viewModel.StartDirectTransferCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task DirectTransferPanelKeepsDigitsAndSendsDestination()
+    {
+        Guid? sentDeviceId = null;
+        Guid? sentCallId = null;
+        string? sentDestination = null;
+        var facade = new FakeTelefoniaFacade
+        {
+            DirectTransferHandler = (deviceId, callId, destination, _) =>
+            {
+                sentDeviceId = deviceId;
+                sentCallId = callId;
+                sentDestination = destination;
+                return Task.FromResult(new CommandResult(
+                    true,
+                    200,
+                    "Transferência direta enviada.",
+                    TimeSpan.Zero));
+            }
+        };
+        var call = TestModels.ActiveCall(
+            canAnswer: false,
+            canReject: false,
+            canEnd: true,
+            status: "Em andamento",
+            canHold: true);
+        using var viewModel = CreateViewModel(call, facade);
+
+        viewModel.StartDirectTransferCommand.Execute(null);
+        viewModel.TransferDestination = "28A6-3";
+
+        Assert.True(viewModel.IsTransferPanelOpen);
+        Assert.False(viewModel.IsCompact);
+        Assert.Equal("2863", viewModel.TransferDestination);
+        Assert.True(viewModel.ConfirmDirectTransferCommand.CanExecute(null));
+
+        await viewModel.ConfirmDirectTransferCommand.ExecuteAsync(null);
+
+        Assert.Equal(call.DeviceId, sentDeviceId);
+        Assert.Equal(call.Id, sentCallId);
+        Assert.Equal("2863", sentDestination);
+        Assert.Equal(1, facade.DirectTransferCallCount);
+        Assert.False(viewModel.IsTransferPanelOpen);
+        Assert.Equal("Transferência direta enviada.", viewModel.CommandMessage);
+        Assert.Null(viewModel.ErrorMessage);
     }
 
     [Fact]

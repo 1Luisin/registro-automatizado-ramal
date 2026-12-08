@@ -22,6 +22,7 @@ public interface ITelefoniaFacade
     Task<IReadOnlyList<RawEventItem>> GetRecentRawEventsAsync(bool unknownOnly, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CommandAuditItem>> GetRecentCommandAuditsAsync(CancellationToken cancellationToken = default);
     Task<CommandResult> SendCommandAsync(Guid deviceId, Guid? callId, string commandType, string? overrideCommand = null, CancellationToken cancellationToken = default);
+    Task<CommandResult> TransferDirectAsync(Guid deviceId, Guid callId, string destination, CancellationToken cancellationToken = default);
     Task SimulateAsync(string eventName, CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, string>> GenerateYealinkUrlsAsync(Guid deviceId, bool includeToken, CancellationToken cancellationToken = default);
     Task<PostCallFormOptions> GetPostCallFormOptionsAsync(CancellationToken cancellationToken = default);

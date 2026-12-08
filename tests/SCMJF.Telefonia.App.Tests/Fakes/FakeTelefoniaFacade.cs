@@ -17,6 +17,7 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
     public CallSearchResult SearchResult { get; set; } = new([], 0);
     public CallSearchFilter? LastSearchFilter { get; private set; }
     public Func<Guid, Guid?, string, string?, CancellationToken, Task<CommandResult>>? CommandHandler { get; set; }
+    public Func<Guid, Guid, string, CancellationToken, Task<CommandResult>>? DirectTransferHandler { get; set; }
     public Func<CancellationToken, Task<IReadOnlyList<ActiveCallItem>>>? ActiveCallsHandler { get; set; }
     public Func<DeviceEditModel, CancellationToken, Task<DeviceItem>>? SaveDeviceHandler { get; set; }
     public Func<ContactItem, CancellationToken, Task<ContactItem>>? SaveContactHandler { get; set; }
@@ -24,6 +25,7 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
     public Func<PostCallRecordInput, CancellationToken, Task>? SavePostCallRecordHandler { get; set; }
     public PostCallFormOptions PostCallOptions { get; set; } = new([], [], []);
     public int CommandCallCount { get; private set; }
+    public int DirectTransferCallCount { get; private set; }
     public int CredentialSaveCallCount { get; private set; }
     public int GetDevicesCallCount { get; private set; }
     public int SearchContactsCallCount { get; private set; }
@@ -119,6 +121,17 @@ internal sealed class FakeTelefoniaFacade : ITelefoniaFacade
         CommandCallCount++;
         return CommandHandler?.Invoke(deviceId, callId, commandType, overrideCommand, cancellationToken)
             ?? Task.FromResult(new CommandResult(true, 200, "Comando enviado.", TimeSpan.Zero));
+    }
+
+    public Task<CommandResult> TransferDirectAsync(
+        Guid deviceId,
+        Guid callId,
+        string destination,
+        CancellationToken cancellationToken = default)
+    {
+        DirectTransferCallCount++;
+        return DirectTransferHandler?.Invoke(deviceId, callId, destination, cancellationToken)
+            ?? Task.FromResult(new CommandResult(true, 200, "Transferência direta enviada.", TimeSpan.Zero));
     }
 
     public Task SimulateAsync(string eventName, CancellationToken cancellationToken = default)

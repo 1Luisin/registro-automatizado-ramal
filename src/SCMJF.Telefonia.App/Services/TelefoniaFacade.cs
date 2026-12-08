@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -41,6 +42,7 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
     private readonly IOracleCatalogReader _oracleCatalogReader;
     private readonly IOracleServiceOrderSynchronizer _oracleServiceOrderSynchronizer;
     private readonly CallOccurrenceEventSelector _occurrenceEventSelector = new();
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _deviceCommandGates = new();
     private readonly Channel<CallNotification> _notificationChannel = Channel.CreateUnbounded<CallNotification>(
         new UnboundedChannelOptions
         {
@@ -362,6 +364,24 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
 
     public async Task<CommandResult> SendCommandAsync(Guid deviceId, Guid? callId, string commandType, string? overrideCommand = null, CancellationToken cancellationToken = default)
     {
+        var gate = _deviceCommandGates.GetOrAdd(deviceId, static _ => new SemaphoreSlim(1, 1));
+        if (!await gate.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken))
+        {
+            return CommandBusyResult();
+        }
+
+        try
+        {
+            return await SendCommandCoreAsync(deviceId, callId, commandType, overrideCommand, cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<CommandResult> SendCommandCoreAsync(Guid deviceId, Guid? callId, string commandType, string? overrideCommand, CancellationToken cancellationToken)
+    {
         var device = await _devices.GetByIdAsync(deviceId, cancellationToken)
             ?? throw new InvalidOperationException("Telefone não encontrado.");
         var normalizedCommand = commandType.Trim().ToUpperInvariant();
@@ -405,6 +425,114 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         var result = await _commands.SendAsync(new YealinkCommandRequest(deviceId, callId, type, value), cancellationToken);
         return new CommandResult(result.CommandSent, result.HttpStatusCode, result.Message, result.Duration);
     }
+
+    public async Task<CommandResult> TransferDirectAsync(
+        Guid deviceId,
+        Guid callId,
+        string destination,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedDestination = destination.Trim();
+        if (normalizedDestination.Length is < 1 or > 32 || normalizedDestination.Any(character => !char.IsAsciiDigit(character)))
+        {
+            return new CommandResult(
+                false,
+                null,
+                "Informe um destino com 1 a 32 números, sem letras ou símbolos.",
+                TimeSpan.Zero);
+        }
+
+        await using (var db = await _dbFactory.CreateDbContextAsync(cancellationToken))
+        {
+            var call = await db.Calls.AsNoTracking().SingleOrDefaultAsync(
+                value => value.Id == callId && value.DeviceId == deviceId,
+                cancellationToken);
+            if (call is null)
+            {
+                return new CommandResult(false, null, "A chamada não foi encontrada.", TimeSpan.Zero);
+            }
+
+            if (call.CallId.StartsWith(SimulationCallIds.Prefix, StringComparison.Ordinal))
+            {
+                return new CommandResult(
+                    false,
+                    null,
+                    "A transferência direta só pode ser testada em uma chamada real.",
+                    TimeSpan.Zero);
+            }
+
+            if (call.Status is not (CallStatus.Answered or CallStatus.InProgress or CallStatus.OnHold))
+            {
+                return new CommandResult(
+                    false,
+                    null,
+                    "Atenda a chamada antes de iniciar a transferência direta.",
+                    TimeSpan.Zero);
+            }
+        }
+
+        var device = await _devices.GetByIdAsync(deviceId, cancellationToken);
+        if (device is null || !device.IsEnabled)
+        {
+            return new CommandResult(false, null, "Telefone não encontrado ou desativado.", TimeSpan.Zero);
+        }
+
+        var gate = _deviceCommandGates.GetOrAdd(deviceId, static _ => new SemaphoreSlim(1, 1));
+        if (!await gate.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken))
+        {
+            return CommandBusyResult();
+        }
+
+        var totalDuration = TimeSpan.Zero;
+        try
+        {
+            var sequence = new List<(string Key, string Step)>(normalizedDestination.Length + 2)
+            {
+                ("F1", "abrir a transferência")
+            };
+            sequence.AddRange(normalizedDestination.Select(
+                digit => (digit.ToString(), $"digitar o destino {normalizedDestination}")));
+            sequence.Add(("F1", "confirmar a transferência direta"));
+
+            for (var index = 0; index < sequence.Count; index++)
+            {
+                var (key, step) = sequence[index];
+                var command = await _commands.SendAsync(
+                    new YealinkCommandRequest(deviceId, callId, YealinkCommandType.DirectTransfer, key),
+                    cancellationToken);
+                totalDuration += command.Duration;
+                if (!command.CommandSent)
+                {
+                    return new CommandResult(
+                        false,
+                        command.HttpStatusCode,
+                        $"Não foi possível {step}. {command.Message}",
+                        totalDuration);
+                }
+
+                if (index < sequence.Count - 1)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(160), cancellationToken);
+                }
+            }
+
+            return new CommandResult(
+                true,
+                200,
+                $"Transferência direta enviada para {normalizedDestination}. Aguarde a confirmação do telefone.",
+                totalDuration);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private static CommandResult CommandBusyResult() => new(
+        false,
+        null,
+        "Já existe um comando em andamento para este telefone. Aguarde e tente novamente.",
+        TimeSpan.Zero);
 
     public async Task SimulateAsync(string eventName, CancellationToken cancellationToken = default)
     {
@@ -933,6 +1061,11 @@ public sealed class TelefoniaFacade : ITelefoniaFacade, IDisposable
         finally
         {
             _notificationCancellation.Dispose();
+        }
+
+        foreach (var gate in _deviceCommandGates.Values)
+        {
+            gate.Dispose();
         }
     }
 }

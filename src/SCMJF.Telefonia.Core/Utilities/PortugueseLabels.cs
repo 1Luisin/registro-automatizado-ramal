@@ -40,6 +40,7 @@ public static class PortugueseLabels
         YealinkCommandType.Confirm => "Confirmar",
         YealinkCommandType.Hold => "Pausar",
         YealinkCommandType.Resume => "Despausar",
+        YealinkCommandType.DirectTransfer => "Transferência direta",
         _ => "Personalizado"
     };
 }

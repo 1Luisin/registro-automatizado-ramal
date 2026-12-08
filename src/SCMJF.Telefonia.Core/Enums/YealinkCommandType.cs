@@ -9,5 +9,6 @@ public enum YealinkCommandType
     Confirm = 4,
     Custom = 5,
     Hold = 6,
-    Resume = 7
+    Resume = 7,
+    DirectTransfer = 8
 }
